@@ -1,0 +1,13 @@
+_pycache__/
+*.py[cod]
+*$py.class
+.env
+venv/
+cybersentinel-env/
+.vscode/
+.idea/
+*.log
+data/sample_logs/*.json
+data/sample_logs/*.csv
+!data/sample_logs/.gitkeep
+EOF
