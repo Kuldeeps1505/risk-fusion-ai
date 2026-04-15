@@ -1,0 +1,9 @@
+timestamp,source_type,severity,action,outcome,user,source_ip,raw_log
+2026-02-18T10:00:00Z,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,test
+2026-02-18T10:05:00Z,EDR,CRITICAL,lateral_movement,success,admin,45.33.32.156,test
+```
+
+Create `data/sample_logs/test_logs.log`:
+```
+Feb 18 14:32:10 server1 sshd: Failed password for admin from 45.33.32.156
+Feb 18 14:35:22 server1 sshd: Accepted password for alice from 192.168.1.10

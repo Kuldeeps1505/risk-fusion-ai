@@ -1,5 +1,6 @@
 
-# docker-compose.ym
+# docker-compose.yml
+# docker-compose.yml
 
 services:
   elasticsearch:
@@ -30,6 +31,53 @@ services:
       timeout: 10s
       retries: 5
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: risk-fusion-ai-api
+    environment:
+      - ELASTICSEARCH_HOST=http://elasticsearch:9200
+      - PYTHONUNBUFFERED=1
+      - LOG_LEVEL=INFO
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/data:/app/data
+      - ./backend/tests:/app/tests
+    networks:
+      - risk-fusion-ai-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: risk-fusion-ai-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - risk-fusion-ai-network
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:80/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
 volumes:
   es_data:
     driver: local
@@ -37,13 +85,3 @@ volumes:
 networks:
   risk-fusion-ai-network:
     driver: bridge
-
-
-
-
-
-
-
-
-
-

@@ -1,0 +1,22 @@
+[
+    {
+        "timestamp": "2026-02-18T10:00:00Z",
+        "source_type": "SIEM",
+        "severity": "HIGH",
+        "action": "failed_login",
+        "outcome": "failure",
+        "user": "admin",
+        "source_ip": "45.33.32.156",
+        "raw_log": "test"
+    },
+    {
+        "timestamp": "2026-02-18T10:05:00Z",
+        "source_type": "EDR",
+        "severity": "CRITICAL",
+        "action": "lateral_movement",
+        "outcome": "success",
+        "user": "admin",
+        "source_ip": "45.33.32.156",
+        "raw_log": "test"
+    }
+]

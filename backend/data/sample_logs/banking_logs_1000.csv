@@ -1,0 +1,1001 @@
+timestamp,source_type,severity,action,outcome,user,source_ip,destination_ip,hostname,resource_accessed,bytes_transferred,duration_ms,raw_log
+2026-02-13T17:07:29.094445,SIEM,MEDIUM,logout,success,alice.johnson,192.168.1.12,10.0.0.5,workstation-31,,,4100,Normal logout activity for user alice.johnson
+2026-02-21T06:51:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 12
+2026-02-10T16:53:28.094445,SIEM,LOW,logout,success,grace.taylor,10.0.0.5,,workstation-20,,,2723,Normal logout activity for user grace.taylor
+2026-02-20T05:15:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 12
+2026-02-13T09:56:16.094445,application,MEDIUM,logout,success,bob.smith,192.168.1.10,10.0.1.10,workstation-26,,,1126,Normal logout activity for user bob.smith
+2026-02-20T05:17:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 38
+2026-02-21T06:54:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 50
+2026-02-05T10:16:37.094445,EDR,LOW,view_account,success,bob.smith,192.168.1.11,,workstation-49,,,3256,Normal view_account activity for user bob.smith
+2026-01-23T11:10:34.094445,application,LOW,logout,success,grace.taylor,10.0.0.5,,workstation-04,,,1758,Normal logout activity for user grace.taylor
+2026-02-20T05:30:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 190
+2026-02-21T06:53:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 35
+2026-02-11T16:55:44.094445,EDR,LOW,logout,success,alice.johnson,10.0.0.6,192.168.1.11,workstation-02,,,2260,Normal logout activity for user alice.johnson
+2026-02-13T17:39:24.094445,application,LOW,login,success,charlie.davis,192.168.1.12,10.0.0.6,workstation-17,,,1867,Normal login activity for user charlie.davis
+2026-02-20T05:28:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 172
+2026-02-21T06:53:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 31
+2026-02-13T13:27:54.094445,SIEM,LOW,logout,success,grace.taylor,192.168.1.10,,workstation-16,,,2524,Normal logout activity for user grace.taylor
+2026-02-22T04:07:56.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 28000
+2026-02-22T04:01:16.094445,EDR,CRITICAL,privilege_escalation,success,admin,,,db-server-01,,,,admin escalated to SYSTEM privileges on db-server-01
+2026-01-29T17:53:59.094445,SIEM,LOW,view_account,success,grace.taylor,192.168.1.10,,workstation-42,,,1352,Normal view_account activity for user grace.taylor
+2026-01-29T15:44:09.094445,application,LOW,query_db,success,david.wilson,192.168.1.12,,workstation-25,/api/v1/account_balance,,3528,Normal query_db activity for user david.wilson
+2026-02-05T13:14:23.094445,application,LOW,query_db,success,charlie.davis,192.168.1.12,192.168.1.20,workstation-08,/home/finance/accounts.xlsx,,810,Normal query_db activity for user charlie.davis
+2026-02-13T17:22:24.094445,SIEM,LOW,login,success,charlie.davis,192.168.1.21,192.168.1.10,workstation-41,,,1799,Normal login activity for user charlie.davis
+2026-02-20T05:26:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 147
+2026-02-13T12:35:24.094445,EDR,LOW,query_db,success,grace.taylor,10.0.1.10,,workstation-06,/logs/application.log,,2317,Normal query_db activity for user grace.taylor
+2026-02-20T05:20:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 79
+2026-02-20T05:28:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 166
+2026-01-28T13:26:22.094445,application,LOW,login,success,eve.martinez,192.168.1.10,10.0.1.11,workstation-23,,,830,Normal login activity for user eve.martinez
+2026-02-22T04:05:26.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 13000
+2026-02-20T05:14:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 6
+2026-02-12T13:26:01.094445,application,MEDIUM,api_call,success,grace.taylor,10.0.1.10,10.0.1.11,workstation-13,,,1164,Normal api_call activity for user grace.taylor
+2026-02-22T04:03:26.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 1000
+2026-02-19T09:14:46.094445,application,MEDIUM,query_db,success,eve.martinez,192.168.1.20,,workstation-09,/admin/user_management,,2802,Normal query_db activity for user eve.martinez
+2026-02-21T07:01:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 128
+2026-01-29T10:34:44.094445,EDR,LOW,logout,success,eve.martinez,192.168.1.12,192.168.1.11,workstation-08,,,1011,Normal logout activity for user eve.martinez
+2026-02-21T07:00:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 120
+2026-01-30T10:20:25.094445,application,MEDIUM,login,success,grace.taylor,10.0.1.11,,workstation-32,,,3949,Normal login activity for user grace.taylor
+2026-02-20T05:16:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 32
+2026-02-20T14:43:21.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/431602,,,charlie.davis viewing account details rapidly
+2026-02-18T17:00:22.094445,EDR,LOW,logout,success,alice.johnson,192.168.1.21,192.168.1.12,workstation-20,,,1581,Normal logout activity for user alice.johnson
+2026-01-29T10:52:15.094445,EDR,MEDIUM,logout,success,charlie.davis,192.168.1.21,,workstation-02,,,2378,Normal logout activity for user charlie.davis
+2026-02-20T05:24:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 126
+2026-02-20T06:09:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_5.xlsx,48585317,,bob.smith copied file to removable media
+2026-02-20T05:23:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 107
+2026-02-20T05:16:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 23
+2026-02-20T05:29:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 184
+2026-02-20T14:42:33.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/624941,,,charlie.davis viewing account details rapidly
+2026-02-20T16:57:22.094445,EDR,LOW,login,success,david.wilson,10.0.1.10,10.0.0.6,workstation-23,,,4410,Normal login activity for user david.wilson
+2026-02-20T05:28:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 174
+2026-02-18T13:54:32.094445,EDR,MEDIUM,view_account,success,eve.martinez,10.0.1.11,192.168.1.11,workstation-08,,,870,Normal view_account activity for user eve.martinez
+2026-02-20T05:24:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 125
+2026-02-22T03:38:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 5 for admin from 45.33.32.156
+2026-01-23T17:47:55.094445,application,LOW,logout,success,grace.taylor,192.168.1.10,192.168.1.20,workstation-49,,,4212,Normal logout activity for user grace.taylor
+2026-02-20T14:54:00.094445,application,MEDIUM,logout,success,grace.taylor,10.0.1.10,10.0.1.10,workstation-36,,,2617,Normal logout activity for user grace.taylor
+2026-01-23T09:48:29.094445,SIEM,MEDIUM,report_generation,success,david.wilson,192.168.1.11,,workstation-03,,,3252,Normal report_generation activity for user david.wilson
+2026-02-17T14:53:37.094445,SIEM,LOW,login,success,grace.taylor,10.0.1.11,,workstation-03,,,758,Normal login activity for user grace.taylor
+2026-02-13T09:44:36.094445,application,LOW,login,success,grace.taylor,10.0.1.11,,workstation-46,,,3633,Normal login activity for user grace.taylor
+2026-02-20T05:23:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 109
+2026-02-21T07:01:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 124
+2026-02-21T06:51:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 4
+2026-02-21T07:00:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 122
+2026-02-20T10:26:04.094445,application,MEDIUM,login,success,bob.smith,10.0.1.11,,workstation-11,,,4142,Normal login activity for user bob.smith
+2026-01-23T14:06:42.094445,SIEM,MEDIUM,login,success,frank.anderson,192.168.1.11,192.168.1.12,workstation-12,,,2903,Normal login activity for user frank.anderson
+2026-02-20T05:15:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 18
+2026-02-20T14:43:09.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/394193,,,charlie.davis viewing account details rapidly
+2026-01-30T14:12:10.094445,SIEM,LOW,query_db,success,grace.taylor,192.168.1.10,,workstation-39,/database/customer_pii,,4524,Normal query_db activity for user grace.taylor
+2026-02-21T06:57:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 84
+2026-02-18T01:01:46.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 33000
+2026-02-20T14:42:15.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/650697,,,charlie.davis viewing account details rapidly
+2026-01-29T13:56:46.094445,EDR,LOW,logout,success,david.wilson,192.168.1.12,192.168.1.12,workstation-03,,,2300,Normal logout activity for user david.wilson
+2026-02-04T13:59:06.094445,application,LOW,api_call,success,bob.smith,192.168.1.21,,workstation-09,,,4470,Normal api_call activity for user bob.smith
+2026-02-21T06:54:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 44
+2026-02-04T12:16:44.094445,SIEM,LOW,login,success,alice.johnson,192.168.1.12,,workstation-03,,,3624,Normal login activity for user alice.johnson
+2026-01-30T10:40:41.094445,SIEM,LOW,api_call,success,david.wilson,10.0.1.11,,workstation-17,,,2963,Normal api_call activity for user david.wilson
+2026-02-20T17:02:34.094445,application,LOW,login,success,eve.martinez,10.0.0.6,,workstation-39,,,108,Normal login activity for user eve.martinez
+2026-02-18T00:39:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 7 for db_admin from 45.33.32.156
+2026-02-20T05:21:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 85
+2026-02-02T17:50:59.094445,EDR,LOW,logout,success,grace.taylor,192.168.1.11,192.168.1.21,workstation-47,,,3141,Normal logout activity for user grace.taylor
+2026-02-09T10:34:32.094445,EDR,LOW,query_db,success,charlie.davis,10.0.0.6,,workstation-03,/api/v1/transfer_funds,,4486,Normal query_db activity for user charlie.davis
+2026-02-20T14:43:54.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/669549,,,charlie.davis viewing account details rapidly
+2026-02-20T11:29:52.094445,EDR,LOW,report_generation,success,bob.smith,10.0.1.11,,workstation-28,,,4336,Normal report_generation activity for user bob.smith
+2026-02-18T11:16:50.094445,EDR,MEDIUM,report_generation,success,alice.johnson,10.0.1.10,192.168.1.12,workstation-11,,,3001,Normal report_generation activity for user alice.johnson
+2026-01-29T17:10:46.094445,SIEM,LOW,login,success,eve.martinez,10.0.0.5,192.168.1.20,workstation-01,,,2201,Normal login activity for user eve.martinez
+2026-02-21T06:58:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 87
+2026-02-13T10:51:30.094445,EDR,LOW,logout,success,bob.smith,10.0.1.11,,workstation-25,,,1603,Normal logout activity for user bob.smith
+2026-02-21T06:53:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 33
+2026-02-19T13:10:12.094445,SIEM,LOW,login,success,grace.taylor,192.168.1.10,,workstation-37,,,440,Normal login activity for user grace.taylor
+2026-02-19T15:02:48.094445,application,LOW,report_generation,success,alice.johnson,10.0.0.6,192.168.1.12,workstation-23,,,4912,Normal report_generation activity for user alice.johnson
+2026-02-22T04:08:36.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 32000
+2026-02-18T15:34:03.094445,application,LOW,logout,success,bob.smith,192.168.1.21,192.168.1.12,workstation-14,,,1775,Normal logout activity for user bob.smith
+2026-02-11T16:57:18.094445,SIEM,MEDIUM,logout,success,frank.anderson,192.168.1.21,192.168.1.10,workstation-10,,,2861,Normal logout activity for user frank.anderson
+2026-02-20T05:20:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 77
+2026-02-21T06:57:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 80
+2026-02-18T01:02:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 38000
+2026-02-21T06:58:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 97
+2026-02-20T05:19:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 63
+2026-02-04T10:35:05.094445,SIEM,LOW,login,success,alice.johnson,192.168.1.21,192.168.1.20,workstation-08,,,1990,Normal login activity for user alice.johnson
+2026-02-09T15:54:25.094445,application,LOW,login,success,bob.smith,10.0.1.11,192.168.1.12,workstation-20,,,2377,Normal login activity for user bob.smith
+2026-02-11T15:17:31.094445,EDR,LOW,login,success,bob.smith,192.168.1.11,,workstation-46,,,957,Normal login activity for user bob.smith
+2026-02-02T09:29:38.094445,SIEM,LOW,logout,success,david.wilson,192.168.1.20,192.168.1.20,workstation-25,,,2927,Normal logout activity for user david.wilson
+2026-02-09T15:39:58.094445,application,LOW,api_call,success,alice.johnson,192.168.1.11,10.0.1.10,workstation-20,,,1375,Normal api_call activity for user alice.johnson
+2026-02-20T05:28:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 173
+2026-02-20T16:30:55.094445,application,LOW,login,success,charlie.davis,10.0.1.10,10.0.0.6,workstation-49,,,1270,Normal login activity for user charlie.davis
+2026-02-20T16:19:36.094445,SIEM,LOW,logout,success,eve.martinez,10.0.1.10,10.0.0.6,workstation-14,,,204,Normal logout activity for user eve.martinez
+2026-01-30T13:05:27.094445,EDR,LOW,view_account,success,bob.smith,192.168.1.21,192.168.1.21,workstation-18,,,1162,Normal view_account activity for user bob.smith
+2026-02-22T04:07:26.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 25000
+2026-02-20T14:07:05.094445,EDR,LOW,logout,success,eve.martinez,192.168.1.12,192.168.1.21,workstation-44,,,545,Normal logout activity for user eve.martinez
+2026-02-21T06:51:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 8
+2026-02-21T06:59:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 102
+2026-02-20T05:24:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 120
+2026-01-23T14:58:06.094445,application,LOW,login,success,grace.taylor,10.0.0.6,,workstation-49,,,4803,Normal login activity for user grace.taylor
+2026-02-20T05:18:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 49
+2026-02-21T06:58:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 94
+2026-01-30T14:14:34.094445,EDR,MEDIUM,logout,success,frank.anderson,192.168.1.11,,workstation-13,,,682,Normal logout activity for user frank.anderson
+2026-02-11T17:04:38.094445,SIEM,LOW,logout,success,grace.taylor,192.168.1.10,10.0.0.5,workstation-49,,,4623,Normal logout activity for user grace.taylor
+2026-02-21T06:55:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 56
+2026-02-20T05:27:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 156
+2026-02-13T15:33:14.094445,application,LOW,login,success,eve.martinez,192.168.1.11,10.0.0.6,workstation-46,,,2634,Normal login activity for user eve.martinez
+2026-02-21T06:53:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 29
+2026-02-20T14:44:12.094445,application,LOW,login,success,eve.martinez,192.168.1.20,192.168.1.12,workstation-15,,,2293,Normal login activity for user eve.martinez
+2026-02-09T12:09:12.094445,SIEM,LOW,api_call,success,david.wilson,10.0.1.10,192.168.1.10,workstation-13,,,3610,Normal api_call activity for user david.wilson
+2026-02-06T16:26:01.094445,application,MEDIUM,login,success,charlie.davis,10.0.0.6,,workstation-32,,,4604,Normal login activity for user charlie.davis
+2026-02-10T15:55:14.094445,EDR,LOW,logout,success,frank.anderson,192.168.1.20,,workstation-36,,,1037,Normal logout activity for user frank.anderson
+2026-02-10T17:25:55.094445,application,LOW,api_call,success,grace.taylor,192.168.1.21,10.0.0.6,workstation-11,,,4991,Normal api_call activity for user grace.taylor
+2026-02-20T05:24:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 122
+2026-01-30T10:49:49.094445,EDR,LOW,login,success,david.wilson,192.168.1.11,10.0.1.10,workstation-50,,,744,Normal login activity for user david.wilson
+2026-02-05T17:48:32.094445,SIEM,MEDIUM,login,success,grace.taylor,192.168.1.20,,workstation-07,,,989,Normal login activity for user grace.taylor
+2026-02-20T05:20:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 76
+2026-02-20T13:15:27.094445,SIEM,MEDIUM,login,success,bob.smith,192.168.1.12,192.168.1.20,workstation-16,,,697,Normal login activity for user bob.smith
+2026-02-18T00:57:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 8000
+2026-02-11T12:06:44.094445,EDR,LOW,login,success,eve.martinez,192.168.1.11,,workstation-32,,,3812,Normal login activity for user eve.martinez
+2026-01-23T14:23:02.094445,application,LOW,logout,success,bob.smith,10.0.0.5,,workstation-29,,,4323,Normal logout activity for user bob.smith
+2026-02-20T14:43:45.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/377279,,,charlie.davis viewing account details rapidly
+2026-02-22T04:06:46.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 21000
+2026-02-20T06:03:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_2.xlsx,32159801,,bob.smith copied file to removable media
+2026-02-18T12:50:01.094445,SIEM,LOW,login,success,bob.smith,10.0.1.10,,workstation-11,,,4672,Normal login activity for user bob.smith
+2026-02-20T15:12:12.094445,application,CRITICAL,api_call,success,charlie.davis,91.193.180.140,,,/api/v1/transfer_funds,5304,,Fund transfer API called by charlie.davis from suspicious IP
+2026-02-21T06:52:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 15
+2026-02-20T05:18:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 55
+2026-02-20T15:02:21.094445,application,LOW,logout,success,alice.johnson,10.0.0.6,,workstation-22,,,3570,Normal logout activity for user alice.johnson
+2026-02-20T14:43:00.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/252508,,,charlie.davis viewing account details rapidly
+2026-02-12T09:47:18.094445,EDR,LOW,view_account,success,grace.taylor,10.0.1.11,192.168.1.12,workstation-49,,,883,Normal view_account activity for user grace.taylor
+2026-02-20T15:52:13.094445,SIEM,LOW,report_generation,success,alice.johnson,10.0.0.5,10.0.1.10,workstation-38,,,1867,Normal report_generation activity for user alice.johnson
+2026-02-20T14:31:30.094445,SIEM,LOW,login,success,eve.martinez,10.0.0.5,192.168.1.21,workstation-30,,,3881,Normal login activity for user eve.martinez
+2026-02-18T01:02:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 36000
+2026-02-20T05:29:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 182
+2026-02-11T09:05:36.094445,EDR,LOW,view_account,success,bob.smith,10.0.1.11,,workstation-44,,,1269,Normal view_account activity for user bob.smith
+2026-02-20T14:44:03.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/433700,,,charlie.davis viewing account details rapidly
+2026-01-26T12:45:11.094445,EDR,LOW,login,success,grace.taylor,192.168.1.20,10.0.0.6,workstation-05,,,4165,Normal login activity for user grace.taylor
+2026-02-20T05:25:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 132
+2026-01-30T09:22:59.094445,SIEM,LOW,view_account,success,frank.anderson,192.168.1.21,10.0.1.10,workstation-30,,,4246,Normal view_account activity for user frank.anderson
+2026-02-06T10:44:01.094445,EDR,LOW,logout,success,alice.johnson,192.168.1.21,,workstation-37,,,3870,Normal logout activity for user alice.johnson
+2026-02-13T11:00:52.094445,EDR,LOW,logout,success,charlie.davis,192.168.1.21,,workstation-34,,,4983,Normal logout activity for user charlie.davis
+2026-02-20T12:51:52.094445,EDR,MEDIUM,login,success,david.wilson,10.0.1.11,192.168.1.11,workstation-11,,,4333,Normal login activity for user david.wilson
+2026-02-05T15:58:31.094445,SIEM,LOW,view_account,success,frank.anderson,192.168.1.11,,workstation-28,,,2086,Normal view_account activity for user frank.anderson
+2026-02-06T11:08:10.094445,EDR,LOW,login,success,eve.martinez,10.0.0.5,192.168.1.10,workstation-25,,,1572,Normal login activity for user eve.martinez
+2026-02-18T00:56:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 0
+2026-01-30T13:20:32.094445,SIEM,LOW,logout,success,frank.anderson,10.0.0.5,,workstation-23,,,4740,Normal logout activity for user frank.anderson
+2026-02-20T05:17:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 36
+2026-02-20T15:51:21.094445,application,LOW,view_account,success,eve.martinez,10.0.1.10,,workstation-17,,,2483,Normal view_account activity for user eve.martinez
+2026-02-09T15:46:28.094445,application,LOW,view_account,success,grace.taylor,192.168.1.20,,workstation-31,,,2588,Normal view_account activity for user grace.taylor
+2026-02-20T05:21:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 91
+2026-02-06T11:08:51.094445,application,MEDIUM,logout,success,charlie.davis,10.0.1.11,,workstation-14,,,570,Normal logout activity for user charlie.davis
+2026-02-20T05:18:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 47
+2026-02-11T09:50:50.094445,EDR,LOW,logout,success,alice.johnson,10.0.0.6,,workstation-07,,,938,Normal logout activity for user alice.johnson
+2026-02-20T05:15:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 17
+2026-02-18T00:31:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 3 for db_admin from 45.33.32.156
+2026-02-04T17:12:58.094445,SIEM,LOW,api_call,success,frank.anderson,192.168.1.12,10.0.1.11,workstation-44,,,3550,Normal api_call activity for user frank.anderson
+2026-02-18T11:26:40.094445,EDR,LOW,logout,success,alice.johnson,10.0.0.5,10.0.1.10,workstation-10,,,4256,Normal logout activity for user alice.johnson
+2026-02-13T12:12:50.094445,application,LOW,login,success,charlie.davis,10.0.1.11,,workstation-25,,,3351,Normal login activity for user charlie.davis
+2026-01-26T13:33:49.094445,EDR,MEDIUM,logout,success,grace.taylor,10.0.0.5,192.168.1.21,workstation-06,,,3499,Normal logout activity for user grace.taylor
+2026-02-21T06:59:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 108
+2026-02-20T05:27:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 159
+2026-01-30T09:13:45.094445,EDR,LOW,logout,success,david.wilson,10.0.1.10,,workstation-31,,,938,Normal logout activity for user david.wilson
+2026-01-27T16:43:52.094445,SIEM,MEDIUM,file_access,success,charlie.davis,10.0.0.6,,workstation-28,/database/transactions,81922,263,Normal file_access activity for user charlie.davis
+2026-02-21T07:00:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 121
+2026-02-21T06:56:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 69
+2026-02-21T07:59:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_12.xlsx,31674712,,bob.smith copied file to removable media
+2026-02-20T16:52:30.094445,SIEM,MEDIUM,view_account,success,charlie.davis,10.0.1.11,10.0.0.5,workstation-35,,,4198,Normal view_account activity for user charlie.davis
+2026-02-20T11:16:54.094445,SIEM,LOW,view_account,success,grace.taylor,192.168.1.12,192.168.1.12,workstation-16,,,798,Normal view_account activity for user grace.taylor
+2026-02-18T01:02:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 37000
+2026-02-06T09:03:27.094445,EDR,LOW,query_db,success,frank.anderson,10.0.1.11,10.0.1.11,workstation-03,/database/credit_cards,,2242,Normal query_db activity for user frank.anderson
+2026-01-23T12:48:10.094445,EDR,LOW,login,success,david.wilson,10.0.0.5,,workstation-26,,,1484,Normal login activity for user david.wilson
+2026-02-21T06:55:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 62
+2026-02-02T14:01:53.094445,SIEM,MEDIUM,file_access,success,alice.johnson,10.0.0.5,,workstation-29,/home/finance/sensitive_data.csv,92892,4296,Normal file_access activity for user alice.johnson
+2026-02-18T00:57:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 6000
+2026-02-17T13:41:10.094445,application,LOW,login,success,bob.smith,192.168.1.21,,workstation-06,,,3539,Normal login activity for user bob.smith
+2026-02-16T11:16:55.094445,application,LOW,view_account,success,david.wilson,10.0.0.6,,workstation-49,,,3567,Normal view_account activity for user david.wilson
+2026-01-23T13:50:22.094445,EDR,MEDIUM,logout,success,eve.martinez,192.168.1.10,10.0.0.6,workstation-18,,,3328,Normal logout activity for user eve.martinez
+2026-02-17T15:33:22.094445,application,LOW,report_generation,success,bob.smith,10.0.0.6,10.0.1.11,workstation-49,,,4142,Normal report_generation activity for user bob.smith
+2026-02-20T05:21:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 90
+2026-02-10T13:38:12.094445,SIEM,MEDIUM,logout,success,grace.taylor,10.0.1.11,,workstation-04,,,3698,Normal logout activity for user grace.taylor
+2026-02-22T04:03:36.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 2000
+2026-02-21T06:53:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 32
+2026-02-02T15:43:40.094445,EDR,LOW,login,success,alice.johnson,10.0.0.6,,workstation-17,,,3745,Normal login activity for user alice.johnson
+2026-02-20T05:21:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 83
+2026-02-17T16:18:58.094445,application,MEDIUM,logout,success,frank.anderson,192.168.1.10,,workstation-05,,,2357,Normal logout activity for user frank.anderson
+2026-02-22T04:03:16.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 0
+2026-01-27T14:49:54.094445,application,MEDIUM,login,success,frank.anderson,10.0.1.11,,workstation-23,,,738,Normal login activity for user frank.anderson
+2026-02-13T11:12:53.094445,application,MEDIUM,view_account,success,frank.anderson,192.168.1.21,10.0.0.5,workstation-03,,,4932,Normal view_account activity for user frank.anderson
+2026-02-21T07:57:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_11.xlsx,31488913,,bob.smith copied file to removable media
+2026-02-12T15:23:02.094445,EDR,LOW,view_account,success,david.wilson,192.168.1.20,192.168.1.12,workstation-11,,,1370,Normal view_account activity for user david.wilson
+2026-02-21T06:52:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 20
+2026-02-03T13:01:38.094445,EDR,LOW,logout,success,alice.johnson,10.0.1.10,,workstation-47,,,3011,Normal logout activity for user alice.johnson
+2026-02-06T12:54:12.094445,SIEM,MEDIUM,api_call,success,david.wilson,10.0.1.11,192.168.1.21,workstation-06,,,4349,Normal api_call activity for user david.wilson
+2026-02-20T14:42:21.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/679549,,,charlie.davis viewing account details rapidly
+2026-02-20T05:19:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 58
+2026-02-18T00:59:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 18000
+2026-02-22T04:06:26.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 19000
+2026-02-20T05:18:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 57
+2026-02-20T05:24:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 121
+2026-02-20T05:14:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 5
+2026-02-20T05:22:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 103
+2026-02-17T17:20:23.094445,EDR,LOW,file_access,success,grace.taylor,10.0.1.11,,workstation-43,/home/finance/accounts.xlsx,34106,735,Normal file_access activity for user grace.taylor
+2026-02-21T06:57:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 81
+2026-02-09T11:52:58.094445,application,MEDIUM,logout,success,david.wilson,10.0.1.10,,workstation-18,,,1026,Normal logout activity for user david.wilson
+2026-02-10T14:29:41.094445,EDR,MEDIUM,report_generation,success,alice.johnson,192.168.1.12,10.0.1.10,workstation-14,,,2609,Normal report_generation activity for user alice.johnson
+2026-02-21T06:52:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 22
+2026-02-20T05:22:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 102
+2026-02-20T05:15:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 11
+2026-02-22T04:07:16.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 24000
+2026-02-21T06:56:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 68
+2026-02-02T16:48:59.094445,EDR,LOW,login,success,frank.anderson,192.168.1.21,192.168.1.20,workstation-47,,,4779,Normal login activity for user frank.anderson
+2026-02-21T07:02:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 138
+2026-02-11T17:38:36.094445,application,LOW,view_account,success,charlie.davis,10.0.1.11,192.168.1.12,workstation-44,,,2892,Normal view_account activity for user charlie.davis
+2026-02-18T00:58:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 12000
+2026-02-20T05:29:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 183
+2026-02-20T10:13:36.094445,EDR,LOW,logout,success,charlie.davis,192.168.1.21,10.0.1.10,workstation-36,,,781,Normal logout activity for user charlie.davis
+2026-01-23T16:19:43.094445,EDR,MEDIUM,login,success,charlie.davis,192.168.1.10,192.168.1.10,workstation-47,,,3957,Normal login activity for user charlie.davis
+2026-02-22T04:06:16.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 18000
+2026-02-20T05:21:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 87
+2026-02-21T06:52:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 25
+2026-02-13T17:51:30.094445,EDR,LOW,report_generation,success,grace.taylor,192.168.1.20,10.0.0.5,workstation-14,,,3645,Normal report_generation activity for user grace.taylor
+2026-02-13T09:56:44.094445,SIEM,LOW,login,success,charlie.davis,192.168.1.11,10.0.0.5,workstation-27,,,2618,Normal login activity for user charlie.davis
+2026-01-27T15:15:09.094445,application,LOW,view_account,success,alice.johnson,192.168.1.20,,workstation-31,,,936,Normal view_account activity for user alice.johnson
+2026-02-20T05:16:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 29
+2026-02-21T06:55:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 60
+2026-02-20T09:25:03.094445,SIEM,LOW,login,success,eve.martinez,192.168.1.20,192.168.1.12,workstation-35,,,2158,Normal login activity for user eve.martinez
+2026-02-03T16:18:38.094445,SIEM,MEDIUM,view_account,success,eve.martinez,10.0.0.5,,workstation-17,,,2537,Normal view_account activity for user eve.martinez
+2026-02-22T04:07:06.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 23000
+2026-01-27T17:48:43.094445,EDR,LOW,logout,success,david.wilson,192.168.1.10,,workstation-39,,,931,Normal logout activity for user david.wilson
+2026-01-23T12:07:16.094445,EDR,LOW,login,success,bob.smith,10.0.1.10,192.168.1.20,workstation-12,,,2298,Normal login activity for user bob.smith
+2026-02-21T07:41:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_3.xlsx,32139838,,bob.smith copied file to removable media
+2026-02-18T00:37:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 6 for db_admin from 45.33.32.156
+2026-02-02T10:38:07.094445,SIEM,LOW,login,success,grace.taylor,192.168.1.21,,workstation-21,,,1416,Normal login activity for user grace.taylor
+2026-02-20T05:19:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 62
+2026-02-20T05:22:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 95
+2026-02-21T06:57:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 75
+2026-01-23T13:41:03.094445,EDR,LOW,file_access,success,bob.smith,10.0.1.10,,workstation-10,/logs/application.log,64044,944,Normal file_access activity for user bob.smith
+2026-01-28T17:38:33.094445,application,LOW,view_account,success,frank.anderson,10.0.0.5,,workstation-29,,,2158,Normal view_account activity for user frank.anderson
+2026-02-20T09:15:50.094445,application,LOW,view_account,success,bob.smith,10.0.1.10,192.168.1.21,workstation-07,,,4591,Normal view_account activity for user bob.smith
+2026-02-22T03:44:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 8 for admin from 45.33.32.156
+2026-02-03T11:25:54.094445,application,LOW,view_account,success,frank.anderson,192.168.1.12,192.168.1.21,workstation-12,,,244,Normal view_account activity for user frank.anderson
+2026-02-18T10:59:49.094445,EDR,LOW,logout,success,eve.martinez,192.168.1.21,,workstation-20,,,3821,Normal logout activity for user eve.martinez
+2026-02-21T06:56:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 74
+2026-02-18T01:00:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 26000
+2026-02-22T04:04:56.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 10000
+2026-02-20T05:20:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 80
+2026-02-20T05:21:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 88
+2026-02-18T00:29:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 2 for db_admin from 45.33.32.156
+2026-02-17T10:04:31.094445,application,LOW,view_account,success,eve.martinez,10.0.0.5,,workstation-23,,,1477,Normal view_account activity for user eve.martinez
+2026-01-26T15:22:38.094445,SIEM,LOW,logout,success,frank.anderson,192.168.1.12,192.168.1.21,workstation-22,,,771,Normal logout activity for user frank.anderson
+2026-02-20T05:29:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 181
+2026-02-20T05:28:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 167
+2026-02-20T05:14:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 2
+2026-02-13T15:25:22.094445,application,MEDIUM,logout,success,charlie.davis,10.0.0.6,192.168.1.10,workstation-14,,,279,Normal logout activity for user charlie.davis
+2026-02-09T11:19:16.094445,SIEM,LOW,logout,success,eve.martinez,10.0.1.10,,workstation-38,,,1066,Normal logout activity for user eve.martinez
+2026-02-21T06:52:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 24
+2026-02-20T05:16:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 25
+2026-02-21T06:59:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 99
+2026-02-20T05:21:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 84
+2026-02-20T14:42:45.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/425254,,,charlie.davis viewing account details rapidly
+2026-02-06T14:34:19.094445,application,MEDIUM,login,success,frank.anderson,192.168.1.12,,workstation-06,,,1073,Normal login activity for user frank.anderson
+2026-02-18T15:30:39.094445,EDR,MEDIUM,logout,success,alice.johnson,10.0.0.5,10.0.0.6,workstation-45,,,1035,Normal logout activity for user alice.johnson
+2026-02-04T15:03:53.094445,application,MEDIUM,query_db,success,eve.martinez,10.0.1.10,192.168.1.10,workstation-01,/home/finance/sensitive_data.csv,,3564,Normal query_db activity for user eve.martinez
+2026-02-18T17:31:45.094445,SIEM,LOW,login,success,frank.anderson,10.0.0.6,192.168.1.11,workstation-12,,,4707,Normal login activity for user frank.anderson
+2026-02-06T11:38:23.094445,EDR,LOW,login,success,charlie.davis,192.168.1.12,,workstation-03,,,3746,Normal login activity for user charlie.davis
+2026-01-26T14:10:39.094445,application,MEDIUM,file_access,success,frank.anderson,10.0.1.11,192.168.1.11,workstation-01,/reports/audit_trail.xlsx,50171,2783,Normal file_access activity for user frank.anderson
+2026-02-21T06:50:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 0
+2026-02-06T16:12:05.094445,application,LOW,logout,success,alice.johnson,192.168.1.12,192.168.1.12,workstation-04,,,977,Normal logout activity for user alice.johnson
+2026-02-21T06:50:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 2
+2026-02-09T09:23:04.094445,EDR,LOW,file_access,success,bob.smith,192.168.1.10,,workstation-41,/database/customer_pii,49788,3393,Normal file_access activity for user bob.smith
+2026-02-18T00:33:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 4 for db_admin from 45.33.32.156
+2026-01-23T14:19:28.094445,SIEM,LOW,logout,success,alice.johnson,10.0.1.10,192.168.1.10,workstation-25,,,2570,Normal logout activity for user alice.johnson
+2026-02-13T15:56:15.094445,application,LOW,logout,success,frank.anderson,10.0.1.10,192.168.1.12,workstation-31,,,3893,Normal logout activity for user frank.anderson
+2026-01-27T11:09:26.094445,EDR,LOW,login,success,grace.taylor,192.168.1.21,192.168.1.11,workstation-19,,,731,Normal login activity for user grace.taylor
+2026-02-20T05:23:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 111
+2026-01-30T17:33:16.094445,SIEM,LOW,login,success,alice.johnson,192.168.1.21,,workstation-34,,,1391,Normal login activity for user alice.johnson
+2026-01-23T17:40:41.094445,SIEM,LOW,login,success,charlie.davis,192.168.1.12,,workstation-20,,,807,Normal login activity for user charlie.davis
+2026-02-21T06:59:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 109
+2026-02-17T13:32:28.094445,EDR,LOW,file_access,success,grace.taylor,10.0.1.11,192.168.1.21,workstation-11,/logs/application.log,25705,2230,Normal file_access activity for user grace.taylor
+2026-02-20T06:01:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_1.xlsx,24229560,,bob.smith copied file to removable media
+2026-01-30T11:14:47.094445,SIEM,LOW,file_access,success,david.wilson,192.168.1.21,192.168.1.21,workstation-20,/api/v1/account_balance,70738,4153,Normal file_access activity for user david.wilson
+2026-02-06T12:00:52.094445,EDR,MEDIUM,login,success,bob.smith,192.168.1.10,192.168.1.20,workstation-42,,,4551,Normal login activity for user bob.smith
+2026-02-20T05:19:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 65
+2026-02-02T13:01:20.094445,EDR,MEDIUM,view_account,success,david.wilson,192.168.1.21,,workstation-26,,,547,Normal view_account activity for user david.wilson
+2026-02-20T05:27:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 155
+2026-02-20T05:15:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 13
+2026-02-13T16:35:48.094445,application,LOW,api_call,success,david.wilson,192.168.1.20,192.168.1.21,workstation-28,,,4971,Normal api_call activity for user david.wilson
+2026-02-21T06:52:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 23
+2026-02-20T06:15:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_8.xlsx,27926567,,bob.smith copied file to removable media
+2026-02-21T06:55:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 57
+2026-02-18T00:27:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 1 for db_admin from 45.33.32.156
+2026-02-18T13:19:33.094445,SIEM,MEDIUM,file_access,success,grace.taylor,192.168.1.10,,workstation-41,/api/v1/transfer_funds,75550,3725,Normal file_access activity for user grace.taylor
+2026-02-06T11:19:47.094445,EDR,LOW,view_account,success,charlie.davis,192.168.1.20,,workstation-44,,,806,Normal view_account activity for user charlie.davis
+2026-02-20T09:28:20.094445,application,LOW,logout,success,charlie.davis,10.0.1.10,,workstation-50,,,1284,Normal logout activity for user charlie.davis
+2026-02-20T10:39:23.094445,SIEM,LOW,logout,success,grace.taylor,192.168.1.12,,workstation-46,,,2640,Normal logout activity for user grace.taylor
+2026-02-03T12:59:39.094445,EDR,LOW,logout,success,charlie.davis,192.168.1.21,10.0.1.11,workstation-46,,,1503,Normal logout activity for user charlie.davis
+2026-02-20T05:21:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 86
+2026-02-06T16:50:39.094445,SIEM,MEDIUM,logout,success,frank.anderson,10.0.0.6,,workstation-39,,,3610,Normal logout activity for user frank.anderson
+2026-02-20T14:42:36.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/499363,,,charlie.davis viewing account details rapidly
+2026-02-21T06:56:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 65
+2026-02-21T06:52:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 18
+2026-02-13T10:49:33.094445,EDR,LOW,query_db,success,eve.martinez,10.0.1.11,,workstation-07,/reports/daily_transactions.pdf,,296,Normal query_db activity for user eve.martinez
+2026-02-20T05:26:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 148
+2026-02-20T05:20:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 71
+2026-02-21T06:56:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 73
+2026-02-18T10:05:27.094445,SIEM,MEDIUM,login,success,grace.taylor,192.168.1.10,,workstation-16,,,1496,Normal login activity for user grace.taylor
+2026-02-20T05:23:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 114
+2026-02-13T16:30:44.094445,SIEM,LOW,file_access,success,charlie.davis,192.168.1.10,,workstation-34,/api/v1/account_balance,75750,792,Normal file_access activity for user charlie.davis
+2026-02-21T08:01:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_13.xlsx,20109071,,bob.smith copied file to removable media
+2026-01-23T16:24:47.094445,application,LOW,login,success,frank.anderson,192.168.1.11,10.0.1.11,workstation-35,,,3563,Normal login activity for user frank.anderson
+2026-02-02T16:13:33.094445,SIEM,LOW,query_db,success,bob.smith,192.168.1.20,192.168.1.10,workstation-11,/home/finance/sensitive_data.csv,,162,Normal query_db activity for user bob.smith
+2026-02-05T14:34:29.094445,application,LOW,query_db,success,charlie.davis,192.168.1.21,10.0.1.11,workstation-46,/home/finance/sensitive_data.csv,,3648,Normal query_db activity for user charlie.davis
+2026-02-16T12:56:16.094445,application,LOW,view_account,success,bob.smith,10.0.0.6,10.0.1.10,workstation-17,,,137,Normal view_account activity for user bob.smith
+2026-02-02T16:14:45.094445,SIEM,LOW,logout,success,alice.johnson,192.168.1.21,192.168.1.21,workstation-25,,,1106,Normal logout activity for user alice.johnson
+2026-02-21T06:57:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 76
+2026-02-21T06:56:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 63
+2026-02-20T13:25:29.094445,EDR,LOW,login,success,david.wilson,10.0.1.11,10.0.1.11,workstation-14,,,1667,Normal login activity for user david.wilson
+2026-02-04T11:07:31.094445,SIEM,LOW,logout,success,grace.taylor,10.0.1.11,192.168.1.21,workstation-40,,,3501,Normal logout activity for user grace.taylor
+2026-02-21T06:59:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 107
+2026-01-23T13:19:59.094445,application,MEDIUM,logout,success,eve.martinez,10.0.0.6,192.168.1.12,workstation-29,,,755,Normal logout activity for user eve.martinez
+2026-02-21T06:56:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 64
+2026-02-20T05:27:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 163
+2026-02-20T17:08:23.094445,EDR,LOW,login,success,frank.anderson,192.168.1.10,192.168.1.12,workstation-26,,,2117,Normal login activity for user frank.anderson
+2026-02-06T12:20:36.094445,EDR,MEDIUM,query_db,success,charlie.davis,192.168.1.12,,workstation-17,/admin/user_management,,3279,Normal query_db activity for user charlie.davis
+2026-02-18T14:15:19.094445,application,LOW,query_db,success,grace.taylor,192.168.1.12,10.0.0.6,workstation-20,/database/customer_pii,,2899,Normal query_db activity for user grace.taylor
+2026-01-30T13:32:09.094445,EDR,MEDIUM,logout,success,alice.johnson,192.168.1.11,192.168.1.20,workstation-24,,,3214,Normal logout activity for user alice.johnson
+2026-02-06T11:56:34.094445,SIEM,LOW,api_call,success,eve.martinez,192.168.1.12,10.0.1.11,workstation-44,,,2565,Normal api_call activity for user eve.martinez
+2026-01-23T16:21:09.094445,EDR,MEDIUM,login,success,eve.martinez,10.0.0.5,,workstation-30,,,3297,Normal login activity for user eve.martinez
+2026-02-20T05:16:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 28
+2026-02-18T00:58:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 14000
+2026-02-17T10:50:56.094445,application,MEDIUM,view_account,success,grace.taylor,192.168.1.12,10.0.0.6,workstation-25,,,211,Normal view_account activity for user grace.taylor
+2026-02-20T05:17:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 42
+2026-01-30T12:35:33.094445,SIEM,LOW,logout,success,alice.johnson,10.0.1.11,192.168.1.21,workstation-04,,,4194,Normal logout activity for user alice.johnson
+2026-02-16T09:42:02.094445,SIEM,LOW,file_access,success,david.wilson,192.168.1.11,10.0.1.11,workstation-50,/api/v1/customer_info,79523,2979,Normal file_access activity for user david.wilson
+2026-02-21T06:52:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 26
+2026-02-21T06:54:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 46
+2026-02-20T05:27:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 154
+2026-02-20T05:18:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 54
+2026-02-13T11:48:36.094445,application,LOW,file_access,success,david.wilson,10.0.0.5,10.0.0.5,workstation-30,/admin/user_management,78171,4180,Normal file_access activity for user david.wilson
+2026-01-27T16:04:04.094445,application,LOW,query_db,success,eve.martinez,192.168.1.20,192.168.1.11,workstation-08,/home/finance/accounts.xlsx,,1995,Normal query_db activity for user eve.martinez
+2026-02-20T16:11:41.094445,SIEM,MEDIUM,file_access,success,grace.taylor,192.168.1.11,,workstation-28,/database/credit_cards,72597,883,Normal file_access activity for user grace.taylor
+2026-02-12T09:55:51.094445,EDR,MEDIUM,login,success,david.wilson,192.168.1.11,192.168.1.21,workstation-16,,,1018,Normal login activity for user david.wilson
+2026-01-29T15:07:40.094445,application,LOW,report_generation,success,david.wilson,192.168.1.21,10.0.0.5,workstation-33,,,4866,Normal report_generation activity for user david.wilson
+2026-01-23T15:26:48.094445,EDR,LOW,view_account,success,grace.taylor,10.0.0.6,,workstation-35,,,4830,Normal view_account activity for user grace.taylor
+2026-02-18T00:59:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 19000
+2026-02-20T16:55:11.094445,application,LOW,api_call,success,charlie.davis,10.0.0.5,,workstation-42,,,3004,Normal api_call activity for user charlie.davis
+2026-01-23T16:00:15.094445,EDR,LOW,login,success,bob.smith,192.168.1.20,,workstation-25,,,1460,Normal login activity for user bob.smith
+2026-02-20T15:04:12.094445,application,CRITICAL,api_call,success,charlie.davis,91.193.180.140,,,/api/v1/transfer_funds,1720,,Fund transfer API called by charlie.davis from suspicious IP
+2026-01-27T14:31:11.094445,SIEM,LOW,view_account,success,grace.taylor,10.0.1.11,,workstation-43,,,3881,Normal view_account activity for user grace.taylor
+2026-02-17T09:23:33.094445,EDR,LOW,view_account,success,frank.anderson,10.0.1.10,,workstation-11,,,3506,Normal view_account activity for user frank.anderson
+2026-02-04T16:43:54.094445,EDR,MEDIUM,login,success,alice.johnson,192.168.1.10,,workstation-23,,,773,Normal login activity for user alice.johnson
+2026-02-21T07:51:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_8.xlsx,30433973,,bob.smith copied file to removable media
+2026-02-20T05:20:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 70
+2026-02-20T05:26:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 146
+2026-02-10T14:20:17.094445,EDR,LOW,login,success,frank.anderson,192.168.1.12,192.168.1.10,workstation-22,,,3648,Normal login activity for user frank.anderson
+2026-02-05T09:21:33.094445,SIEM,LOW,login,success,grace.taylor,192.168.1.21,192.168.1.20,workstation-22,,,2948,Normal login activity for user grace.taylor
+2026-01-23T13:23:58.094445,SIEM,LOW,logout,success,frank.anderson,192.168.1.12,10.0.1.10,workstation-13,,,1353,Normal logout activity for user frank.anderson
+2026-02-20T17:10:26.094445,SIEM,LOW,login,success,grace.taylor,10.0.1.11,192.168.1.12,workstation-44,,,2397,Normal login activity for user grace.taylor
+2026-02-19T13:43:55.094445,application,LOW,report_generation,success,david.wilson,192.168.1.20,192.168.1.21,workstation-28,,,2852,Normal report_generation activity for user david.wilson
+2026-02-20T14:43:27.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/355978,,,charlie.davis viewing account details rapidly
+2026-02-06T16:13:14.094445,SIEM,LOW,logout,success,bob.smith,192.168.1.20,,workstation-18,,,690,Normal logout activity for user bob.smith
+2026-01-23T14:38:41.094445,application,MEDIUM,login,success,grace.taylor,192.168.1.21,10.0.1.10,workstation-20,,,378,Normal login activity for user grace.taylor
+2026-01-30T17:18:49.094445,SIEM,LOW,logout,success,eve.martinez,192.168.1.12,,workstation-37,,,1265,Normal logout activity for user eve.martinez
+2026-02-21T06:55:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 61
+2026-02-17T13:19:28.094445,application,LOW,logout,success,frank.anderson,192.168.1.20,,workstation-03,,,1308,Normal logout activity for user frank.anderson
+2026-02-06T09:33:42.094445,EDR,MEDIUM,logout,success,david.wilson,192.168.1.10,,workstation-26,,,2001,Normal logout activity for user david.wilson
+2026-02-21T06:51:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 14
+2026-02-20T05:26:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 153
+2026-02-21T07:43:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_4.xlsx,24544578,,bob.smith copied file to removable media
+2026-02-06T09:38:01.094445,application,LOW,view_account,success,charlie.davis,192.168.1.10,,workstation-40,,,4016,Normal view_account activity for user charlie.davis
+2026-02-10T12:23:20.094445,application,LOW,file_access,success,alice.johnson,192.168.1.20,,workstation-02,/database/transactions,64253,3595,Normal file_access activity for user alice.johnson
+2026-01-23T15:31:06.094445,application,LOW,login,success,bob.smith,10.0.1.10,,workstation-25,,,126,Normal login activity for user bob.smith
+2026-01-30T11:36:07.094445,SIEM,LOW,logout,success,grace.taylor,10.0.0.6,,workstation-15,,,4692,Normal logout activity for user grace.taylor
+2026-02-22T03:42:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 7 for admin from 45.33.32.156
+2026-02-18T00:46:16.094445,SIEM,CRITICAL,login,success,db_admin,45.33.32.156,,auth-server-01,,,,Successful login for db_admin from 45.33.32.156 after multiple failures
+2026-02-22T04:04:26.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 7000
+2026-02-21T08:09:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_17.xlsx,38309150,,bob.smith copied file to removable media
+2026-02-06T10:35:49.094445,EDR,LOW,api_call,success,bob.smith,10.0.0.6,,workstation-21,,,4101,Normal api_call activity for user bob.smith
+2026-01-26T13:39:45.094445,application,LOW,logout,success,bob.smith,192.168.1.12,,workstation-17,,,2287,Normal logout activity for user bob.smith
+2026-02-10T10:00:23.094445,application,LOW,view_account,success,david.wilson,192.168.1.20,,workstation-49,,,4128,Normal view_account activity for user david.wilson
+2026-02-20T05:28:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 168
+2026-02-21T06:58:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 93
+2026-02-21T06:53:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 38
+2026-02-22T04:05:06.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 11000
+2026-02-20T05:15:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 14
+2026-02-06T14:14:56.094445,SIEM,LOW,view_account,success,frank.anderson,10.0.0.6,192.168.1.11,workstation-17,,,132,Normal view_account activity for user frank.anderson
+2026-02-12T10:47:27.094445,application,LOW,login,success,david.wilson,192.168.1.10,192.168.1.10,workstation-15,,,1212,Normal login activity for user david.wilson
+2026-02-13T13:22:59.094445,application,LOW,login,success,charlie.davis,10.0.1.11,10.0.1.11,workstation-36,,,4550,Normal login activity for user charlie.davis
+2026-02-13T16:08:27.094445,EDR,LOW,query_db,success,david.wilson,192.168.1.20,,workstation-44,/home/finance/accounts.xlsx,,301,Normal query_db activity for user david.wilson
+2026-02-21T07:02:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 140
+2026-02-21T07:02:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 135
+2026-02-20T05:25:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 140
+2026-02-20T05:19:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 66
+2026-02-20T05:30:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 191
+2026-02-06T09:58:55.094445,SIEM,LOW,login,success,bob.smith,10.0.0.5,,workstation-34,,,2826,Normal login activity for user bob.smith
+2026-02-10T10:06:07.094445,application,LOW,file_access,success,alice.johnson,192.168.1.10,,workstation-49,/database/customer_accounts,25423,1036,Normal file_access activity for user alice.johnson
+2026-02-20T05:24:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 127
+2026-01-30T16:52:33.094445,EDR,MEDIUM,view_account,success,grace.taylor,192.168.1.21,192.168.1.20,workstation-28,,,4534,Normal view_account activity for user grace.taylor
+2026-02-22T04:04:36.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 8000
+2026-02-20T05:24:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 123
+2026-02-21T07:00:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 116
+2026-02-20T16:20:56.094445,EDR,MEDIUM,file_access,success,grace.taylor,10.0.1.11,10.0.0.5,workstation-30,/api/v1/account_balance,64400,477,Normal file_access activity for user grace.taylor
+2026-01-28T17:03:33.094445,SIEM,MEDIUM,report_generation,success,grace.taylor,192.168.1.12,,workstation-08,,,1680,Normal report_generation activity for user grace.taylor
+2026-02-21T06:59:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 104
+2026-01-27T14:04:44.094445,application,LOW,login,success,bob.smith,192.168.1.11,,workstation-08,,,3101,Normal login activity for user bob.smith
+2026-02-22T04:08:26.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 31000
+2026-01-30T11:04:12.094445,application,LOW,query_db,success,charlie.davis,192.168.1.20,,workstation-17,/home/finance/accounts.xlsx,,2379,Normal query_db activity for user charlie.davis
+2026-02-20T05:28:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 176
+2026-02-17T13:39:44.094445,SIEM,LOW,query_db,success,frank.anderson,10.0.0.6,,workstation-43,/api/v1/customer_info,,4420,Normal query_db activity for user frank.anderson
+2026-02-21T06:59:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 106
+2026-02-03T15:46:07.094445,application,LOW,query_db,success,frank.anderson,10.0.0.6,192.168.1.21,workstation-40,/api/v1/transfer_funds,,576,Normal query_db activity for user frank.anderson
+2026-02-22T03:40:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 6 for admin from 45.33.32.156
+2026-02-20T14:43:39.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/787805,,,charlie.davis viewing account details rapidly
+2026-02-03T09:07:55.094445,EDR,LOW,logout,success,charlie.davis,10.0.1.11,10.0.0.5,workstation-21,,,3576,Normal logout activity for user charlie.davis
+2026-02-04T17:59:20.094445,SIEM,LOW,file_access,success,alice.johnson,192.168.1.20,,workstation-06,/database/customer_pii,82831,734,Normal file_access activity for user alice.johnson
+2026-02-06T11:44:06.094445,SIEM,LOW,view_account,success,grace.taylor,192.168.1.21,10.0.1.11,workstation-01,,,3952,Normal view_account activity for user grace.taylor
+2026-02-06T17:15:19.094445,SIEM,MEDIUM,report_generation,success,bob.smith,192.168.1.11,10.0.1.11,workstation-20,,,2824,Normal report_generation activity for user bob.smith
+2026-02-17T16:03:04.094445,application,LOW,logout,success,bob.smith,192.168.1.21,10.0.0.6,workstation-44,,,3859,Normal logout activity for user bob.smith
+2026-01-30T09:44:09.094445,EDR,LOW,query_db,success,frank.anderson,10.0.0.5,192.168.1.10,workstation-43,/home/finance/accounts.xlsx,,1374,Normal query_db activity for user frank.anderson
+2026-01-30T14:24:15.094445,application,LOW,view_account,success,david.wilson,192.168.1.10,10.0.0.5,workstation-28,,,1759,Normal view_account activity for user david.wilson
+2026-02-21T06:53:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 28
+2026-02-13T12:34:35.094445,application,LOW,report_generation,success,grace.taylor,10.0.1.10,,workstation-48,,,520,Normal report_generation activity for user grace.taylor
+2026-02-22T04:08:06.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 29000
+2026-02-21T07:01:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 127
+2026-01-23T15:07:18.094445,SIEM,LOW,logout,success,alice.johnson,192.168.1.21,192.168.1.12,workstation-02,,,4359,Normal logout activity for user alice.johnson
+2026-02-06T14:32:17.094445,SIEM,LOW,logout,success,eve.martinez,10.0.0.5,,workstation-26,,,4888,Normal logout activity for user eve.martinez
+2026-02-09T13:58:43.094445,application,MEDIUM,logout,success,david.wilson,192.168.1.11,192.168.1.20,workstation-25,,,3772,Normal logout activity for user david.wilson
+2026-02-18T00:58:06.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 11000
+2026-02-22T04:05:56.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 16000
+2026-02-20T05:25:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 136
+2026-02-13T15:35:58.094445,EDR,LOW,report_generation,success,eve.martinez,192.168.1.20,,workstation-35,,,4938,Normal report_generation activity for user eve.martinez
+2026-02-20T05:22:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 101
+2026-01-30T13:56:05.094445,SIEM,LOW,view_account,success,grace.taylor,10.0.1.11,192.168.1.12,workstation-21,,,3568,Normal view_account activity for user grace.taylor
+2026-02-18T01:00:56.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 28000
+2026-02-20T06:11:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_6.xlsx,21663129,,bob.smith copied file to removable media
+2026-02-06T12:03:01.094445,EDR,LOW,logout,success,grace.taylor,10.0.0.5,10.0.0.5,workstation-20,,,3207,Normal logout activity for user grace.taylor
+2026-02-10T11:17:26.094445,EDR,LOW,login,success,david.wilson,10.0.1.10,,workstation-11,,,1838,Normal login activity for user david.wilson
+2026-02-06T15:25:43.094445,application,LOW,logout,success,eve.martinez,10.0.0.5,,workstation-30,,,4244,Normal logout activity for user eve.martinez
+2026-02-21T07:00:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 119
+2026-02-21T07:00:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 115
+2026-02-17T16:18:34.094445,SIEM,LOW,login,success,eve.martinez,10.0.1.11,10.0.0.6,workstation-07,,,2101,Normal login activity for user eve.martinez
+2026-02-21T06:56:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 71
+2026-01-30T15:25:00.094445,application,MEDIUM,logout,success,eve.martinez,10.0.0.6,,workstation-22,,,1961,Normal logout activity for user eve.martinez
+2026-01-30T10:16:26.094445,application,LOW,api_call,success,frank.anderson,10.0.1.10,192.168.1.20,workstation-26,,,670,Normal api_call activity for user frank.anderson
+2026-02-17T12:01:01.094445,SIEM,LOW,login,success,eve.martinez,10.0.1.11,,workstation-40,,,2651,Normal login activity for user eve.martinez
+2026-02-11T11:54:55.094445,EDR,MEDIUM,logout,success,bob.smith,192.168.1.20,192.168.1.11,workstation-49,,,4957,Normal logout activity for user bob.smith
+2026-02-16T11:59:55.094445,SIEM,MEDIUM,login,success,david.wilson,10.0.1.10,192.168.1.21,workstation-08,,,3512,Normal login activity for user david.wilson
+2026-01-30T10:48:06.094445,application,LOW,report_generation,success,grace.taylor,192.168.1.10,10.0.0.6,workstation-29,,,4248,Normal report_generation activity for user grace.taylor
+2026-02-05T09:29:05.094445,EDR,MEDIUM,login,success,charlie.davis,192.168.1.10,,workstation-37,,,1157,Normal login activity for user charlie.davis
+2026-02-06T16:21:51.094445,application,MEDIUM,login,success,david.wilson,10.0.0.5,192.168.1.21,workstation-28,,,4405,Normal login activity for user david.wilson
+2026-02-20T14:43:12.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/830446,,,charlie.davis viewing account details rapidly
+2026-02-20T05:14:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 8
+2026-02-18T01:01:56.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 34000
+2026-02-20T05:29:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 178
+2026-02-16T16:02:12.094445,application,LOW,logout,success,grace.taylor,192.168.1.21,10.0.0.5,workstation-38,,,3604,Normal logout activity for user grace.taylor
+2026-02-20T05:22:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 105
+2026-02-19T09:42:10.094445,SIEM,MEDIUM,query_db,success,david.wilson,192.168.1.12,,workstation-44,/database/customer_accounts,,2296,Normal query_db activity for user david.wilson
+2026-02-20T05:18:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 52
+2026-02-02T17:05:42.094445,EDR,MEDIUM,query_db,success,frank.anderson,192.168.1.21,192.168.1.20,workstation-28,/home/finance/sensitive_data.csv,,1148,Normal query_db activity for user frank.anderson
+2026-02-20T05:26:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 151
+2026-02-20T05:18:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 50
+2026-02-20T05:22:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 104
+2026-01-28T14:11:56.094445,application,LOW,view_account,success,frank.anderson,192.168.1.10,192.168.1.20,workstation-04,,,507,Normal view_account activity for user frank.anderson
+2026-02-06T15:46:21.094445,SIEM,MEDIUM,login,success,frank.anderson,10.0.1.11,,workstation-14,,,1120,Normal login activity for user frank.anderson
+2026-01-26T09:04:37.094445,application,MEDIUM,api_call,success,bob.smith,192.168.1.21,192.168.1.10,workstation-14,,,2008,Normal api_call activity for user bob.smith
+2026-02-17T11:02:43.094445,EDR,LOW,query_db,success,frank.anderson,10.0.1.10,,workstation-11,/database/transactions,,3955,Normal query_db activity for user frank.anderson
+2026-02-13T14:10:34.094445,SIEM,MEDIUM,view_account,success,frank.anderson,10.0.1.11,,workstation-09,,,3234,Normal view_account activity for user frank.anderson
+2026-01-30T15:19:24.094445,EDR,LOW,login,success,charlie.davis,10.0.1.11,192.168.1.11,workstation-14,,,3786,Normal login activity for user charlie.davis
+2026-02-20T05:27:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 162
+2026-02-21T06:53:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 36
+2026-02-20T05:27:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 161
+2026-02-04T13:26:23.094445,application,LOW,view_account,success,charlie.davis,192.168.1.12,,workstation-38,,,2229,Normal view_account activity for user charlie.davis
+2026-02-20T12:35:03.094445,application,LOW,login,success,frank.anderson,10.0.0.5,,workstation-05,,,3128,Normal login activity for user frank.anderson
+2026-02-20T05:24:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 129
+2026-02-04T11:56:15.094445,application,MEDIUM,login,success,eve.martinez,10.0.0.6,,workstation-10,,,1395,Normal login activity for user eve.martinez
+2026-02-02T17:00:09.094445,application,LOW,view_account,success,alice.johnson,10.0.0.6,,workstation-24,,,3175,Normal view_account activity for user alice.johnson
+2026-02-06T13:37:08.094445,EDR,LOW,query_db,success,bob.smith,192.168.1.20,192.168.1.11,workstation-12,/database/customer_pii,,4963,Normal query_db activity for user bob.smith
+2026-02-20T05:23:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 115
+2026-02-20T17:28:38.094445,EDR,LOW,view_account,success,charlie.davis,192.168.1.10,10.0.1.11,workstation-18,,,812,Normal view_account activity for user charlie.davis
+2026-02-06T17:31:59.094445,SIEM,MEDIUM,login,success,charlie.davis,192.168.1.12,,workstation-36,,,4196,Normal login activity for user charlie.davis
+2026-02-22T03:30:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 1 for admin from 45.33.32.156
+2026-02-21T06:54:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 40
+2026-02-05T16:53:35.094445,application,MEDIUM,logout,success,bob.smith,10.0.1.11,,workstation-45,,,2019,Normal logout activity for user bob.smith
+2026-02-20T14:42:48.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/196277,,,charlie.davis viewing account details rapidly
+2026-02-12T17:03:29.094445,SIEM,LOW,view_account,success,bob.smith,192.168.1.10,,workstation-50,,,3488,Normal view_account activity for user bob.smith
+2026-02-20T05:20:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 73
+2026-02-19T10:41:02.094445,EDR,LOW,file_access,success,grace.taylor,192.168.1.11,10.0.1.11,workstation-41,/api/v1/customer_info,89670,4039,Normal file_access activity for user grace.taylor
+2026-02-20T05:27:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 158
+2026-02-12T11:33:31.094445,SIEM,LOW,api_call,success,eve.martinez,10.0.0.6,10.0.0.6,workstation-19,,,1115,Normal api_call activity for user eve.martinez
+2026-02-20T05:30:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 192
+2026-02-20T14:12:37.094445,application,LOW,query_db,success,david.wilson,10.0.0.6,,workstation-25,/home/finance/accounts.xlsx,,270,Normal query_db activity for user david.wilson
+2026-02-22T03:58:16.094445,EDR,CRITICAL,lateral_movement,success,admin,45.33.32.156,192.168.1.10,db-server-01,,,,SMB connection from 45.33.32.156 to internal database server
+2026-01-27T17:38:47.094445,SIEM,LOW,login,success,frank.anderson,192.168.1.12,10.0.0.6,workstation-20,,,2155,Normal login activity for user frank.anderson
+2026-02-20T14:43:36.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/140203,,,charlie.davis viewing account details rapidly
+2026-02-20T05:25:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 135
+2026-02-21T06:59:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 101
+2026-02-17T13:41:03.094445,EDR,LOW,login,success,frank.anderson,10.0.1.11,10.0.0.5,workstation-27,,,977,Normal login activity for user frank.anderson
+2026-02-04T11:51:17.094445,EDR,LOW,logout,success,grace.taylor,192.168.1.20,10.0.1.10,workstation-44,,,4735,Normal logout activity for user grace.taylor
+2026-02-20T14:43:03.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/320729,,,charlie.davis viewing account details rapidly
+2026-02-11T17:44:41.094445,SIEM,MEDIUM,login,success,david.wilson,10.0.0.5,192.168.1.20,workstation-15,,,3735,Normal login activity for user david.wilson
+2026-02-18T00:58:56.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 16000
+2026-02-22T04:04:46.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 9000
+2026-02-06T14:37:03.094445,SIEM,MEDIUM,logout,success,eve.martinez,192.168.1.21,,workstation-05,,,2060,Normal logout activity for user eve.martinez
+2026-02-21T06:54:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 47
+2026-02-20T05:26:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 152
+2026-02-20T14:42:18.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/426873,,,charlie.davis viewing account details rapidly
+2026-02-21T06:55:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 52
+2026-02-21T07:00:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 113
+2026-02-20T14:43:18.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/781697,,,charlie.davis viewing account details rapidly
+2026-02-20T14:43:51.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/738443,,,charlie.davis viewing account details rapidly
+2026-02-20T05:25:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 134
+2026-02-21T07:01:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 133
+2026-01-23T10:41:15.094445,SIEM,LOW,query_db,success,alice.johnson,192.168.1.12,,workstation-18,/database/customer_pii,,2849,Normal query_db activity for user alice.johnson
+2026-02-06T11:51:22.094445,application,LOW,logout,success,eve.martinez,192.168.1.10,,workstation-44,,,3794,Normal logout activity for user eve.martinez
+2026-02-20T05:19:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 64
+2026-02-06T15:52:07.094445,SIEM,LOW,logout,success,charlie.davis,192.168.1.10,,workstation-41,,,666,Normal logout activity for user charlie.davis
+2026-01-29T15:40:56.094445,EDR,LOW,view_account,success,david.wilson,10.0.1.10,,workstation-39,,,3113,Normal view_account activity for user david.wilson
+2026-02-20T05:21:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 89
+2026-01-26T10:30:40.094445,application,LOW,login,success,grace.taylor,192.168.1.11,,workstation-36,,,1083,Normal login activity for user grace.taylor
+2026-02-19T11:35:56.094445,application,LOW,view_account,success,grace.taylor,10.0.1.11,,workstation-40,,,2254,Normal view_account activity for user grace.taylor
+2026-02-20T05:17:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 41
+2026-02-21T06:54:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 45
+2026-01-30T11:03:57.094445,SIEM,LOW,login,success,grace.taylor,10.0.1.11,192.168.1.10,workstation-38,,,1700,Normal login activity for user grace.taylor
+2026-02-21T06:58:28.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 92
+2026-02-18T00:57:46.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 9000
+2026-02-16T17:51:35.094445,application,LOW,login,success,alice.johnson,10.0.0.6,10.0.1.11,workstation-29,,,1750,Normal login activity for user alice.johnson
+2026-02-20T05:16:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 22
+2026-02-11T14:29:23.094445,application,LOW,logout,success,frank.anderson,10.0.1.10,,workstation-10,,,2867,Normal logout activity for user frank.anderson
+2026-02-20T14:42:27.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/838980,,,charlie.davis viewing account details rapidly
+2026-02-21T07:02:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 139
+2026-02-20T05:29:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 186
+2026-02-10T14:10:28.094445,EDR,LOW,login,success,david.wilson,192.168.1.12,10.0.1.10,workstation-15,,,2637,Normal login activity for user david.wilson
+2026-02-22T04:03:56.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 4000
+2026-02-20T05:18:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 56
+2026-02-20T05:18:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 53
+2026-02-21T06:56:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 72
+2026-01-30T11:23:11.094445,SIEM,LOW,api_call,success,alice.johnson,10.0.0.6,,workstation-43,,,289,Normal api_call activity for user alice.johnson
+2026-02-21T08:07:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_16.xlsx,28369467,,bob.smith copied file to removable media
+2026-02-04T15:25:40.094445,EDR,LOW,logout,success,grace.taylor,10.0.1.11,192.168.1.21,workstation-32,,,4579,Normal logout activity for user grace.taylor
+2026-01-23T11:06:57.094445,application,LOW,report_generation,success,charlie.davis,10.0.0.6,,workstation-49,,,3984,Normal report_generation activity for user charlie.davis
+2026-02-21T06:55:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 55
+2026-02-20T05:25:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 130
+2026-02-13T11:52:24.094445,EDR,MEDIUM,view_account,success,david.wilson,192.168.1.10,192.168.1.11,workstation-11,,,3998,Normal view_account activity for user david.wilson
+2026-02-22T04:06:06.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 17000
+2026-02-22T04:04:16.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 6000
+2026-02-20T05:17:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 44
+2026-02-13T16:23:06.094445,EDR,MEDIUM,login,success,grace.taylor,192.168.1.12,192.168.1.12,workstation-18,,,3797,Normal login activity for user grace.taylor
+2026-02-22T03:36:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 4 for admin from 45.33.32.156
+2026-01-27T10:42:26.094445,SIEM,MEDIUM,query_db,success,frank.anderson,192.168.1.10,,workstation-43,/admin/security_settings,,4189,Normal query_db activity for user frank.anderson
+2026-02-21T06:58:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 95
+2026-01-27T10:08:55.094445,EDR,MEDIUM,view_account,success,bob.smith,10.0.1.10,,workstation-16,,,3199,Normal view_account activity for user bob.smith
+2026-02-03T14:30:51.094445,EDR,LOW,logout,success,alice.johnson,192.168.1.10,192.168.1.20,workstation-34,,,2527,Normal logout activity for user alice.johnson
+2026-02-11T10:25:07.094445,SIEM,LOW,report_generation,success,bob.smith,10.0.1.10,192.168.1.21,workstation-14,,,740,Normal report_generation activity for user bob.smith
+2026-02-21T07:53:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_9.xlsx,26444763,,bob.smith copied file to removable media
+2026-02-20T05:14:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 7
+2026-02-20T14:42:30.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/195681,,,charlie.davis viewing account details rapidly
+2026-02-21T06:57:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 79
+2026-01-29T12:09:14.094445,application,LOW,logout,success,alice.johnson,192.168.1.10,10.0.0.5,workstation-02,,,1897,Normal logout activity for user alice.johnson
+2026-02-20T14:43:15.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/672883,,,charlie.davis viewing account details rapidly
+2026-02-20T05:19:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 69
+2026-02-20T05:24:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 118
+2026-02-20T05:25:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 131
+2026-02-16T17:14:42.094445,SIEM,LOW,logout,success,david.wilson,192.168.1.21,,workstation-19,,,1207,Normal logout activity for user david.wilson
+2026-01-27T14:46:20.094445,application,LOW,api_call,success,bob.smith,192.168.1.10,10.0.0.6,workstation-16,,,1202,Normal api_call activity for user bob.smith
+2026-02-21T07:01:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 132
+2026-02-22T04:05:16.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 12000
+2026-02-21T06:53:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 30
+2026-02-20T05:23:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 106
+2026-02-20T06:07:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_4.xlsx,39365228,,bob.smith copied file to removable media
+2026-02-11T15:20:07.094445,EDR,MEDIUM,login,success,frank.anderson,10.0.0.5,,workstation-09,,,625,Normal login activity for user frank.anderson
+2026-02-06T16:16:11.094445,SIEM,LOW,view_account,success,charlie.davis,10.0.1.10,,workstation-06,,,3938,Normal view_account activity for user charlie.davis
+2026-02-20T05:25:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 139
+2026-02-21T06:53:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 27
+2026-02-20T05:27:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 165
+2026-02-20T05:24:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 119
+2026-02-20T14:43:42.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/458340,,,charlie.davis viewing account details rapidly
+2026-02-20T15:17:02.094445,SIEM,MEDIUM,view_account,success,bob.smith,192.168.1.11,,workstation-24,,,1598,Normal view_account activity for user bob.smith
+2026-02-20T15:03:48.094445,SIEM,LOW,logout,success,charlie.davis,192.168.1.10,,workstation-09,,,1716,Normal logout activity for user charlie.davis
+2026-02-06T13:17:05.094445,application,LOW,logout,success,charlie.davis,192.168.1.20,10.0.1.11,workstation-04,,,194,Normal logout activity for user charlie.davis
+2026-01-23T13:03:38.094445,SIEM,MEDIUM,logout,success,bob.smith,192.168.1.11,,workstation-50,,,3570,Normal logout activity for user bob.smith
+2026-02-13T13:19:45.094445,SIEM,MEDIUM,logout,success,charlie.davis,10.0.1.10,10.0.1.11,workstation-19,,,1119,Normal logout activity for user charlie.davis
+2026-01-27T13:25:09.094445,application,LOW,login,success,frank.anderson,10.0.1.11,,workstation-18,,,836,Normal login activity for user frank.anderson
+2026-01-29T12:29:16.094445,EDR,MEDIUM,login,success,david.wilson,10.0.1.11,,workstation-06,,,1730,Normal login activity for user david.wilson
+2026-02-20T05:27:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 160
+2026-02-20T14:42:54.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/231505,,,charlie.davis viewing account details rapidly
+2026-02-20T14:43:48.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/384725,,,charlie.davis viewing account details rapidly
+2026-02-20T05:28:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 169
+2026-02-20T05:22:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 98
+2026-02-05T12:36:28.094445,application,LOW,login,success,frank.anderson,192.168.1.11,10.0.1.10,workstation-41,,,2878,Normal login activity for user frank.anderson
+2026-02-20T14:43:33.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/613601,,,charlie.davis viewing account details rapidly
+2026-02-16T14:14:22.094445,SIEM,LOW,login,success,david.wilson,192.168.1.11,,workstation-49,,,1907,Normal login activity for user david.wilson
+2026-02-20T05:25:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 141
+2026-01-27T16:26:47.094445,application,LOW,logout,success,alice.johnson,10.0.0.6,,workstation-02,,,3173,Normal logout activity for user alice.johnson
+2026-02-20T05:16:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 31
+2026-02-20T05:18:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 48
+2026-02-21T07:39:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_2.xlsx,32444371,,bob.smith copied file to removable media
+2026-02-18T00:57:56.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 10000
+2026-02-20T15:10:12.094445,application,CRITICAL,api_call,success,charlie.davis,91.193.180.140,,,/api/v1/transfer_funds,6882,,Fund transfer API called by charlie.davis from suspicious IP
+2026-02-06T17:29:52.094445,application,LOW,view_account,success,bob.smith,192.168.1.20,10.0.1.10,workstation-49,,,4731,Normal view_account activity for user bob.smith
+2026-02-20T05:16:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 26
+2026-02-06T16:21:25.094445,application,LOW,login,success,bob.smith,192.168.1.20,,workstation-18,,,246,Normal login activity for user bob.smith
+2026-01-30T11:57:02.094445,application,MEDIUM,login,success,eve.martinez,10.0.0.6,,workstation-43,,,4954,Normal login activity for user eve.martinez
+2026-02-13T09:42:00.094445,SIEM,MEDIUM,login,success,eve.martinez,10.0.0.5,192.168.1.21,workstation-04,,,2320,Normal login activity for user eve.martinez
+2026-02-19T16:36:36.094445,SIEM,MEDIUM,file_access,success,david.wilson,192.168.1.21,,workstation-46,/api/v1/customer_info,62092,2075,Normal file_access activity for user david.wilson
+2026-02-05T09:09:07.094445,EDR,LOW,view_account,success,eve.martinez,192.168.1.11,192.168.1.21,workstation-20,,,2090,Normal view_account activity for user eve.martinez
+2026-02-04T11:19:27.094445,application,MEDIUM,report_generation,success,frank.anderson,10.0.0.6,10.0.1.11,workstation-27,,,2673,Normal report_generation activity for user frank.anderson
+2026-02-09T17:03:15.094445,application,MEDIUM,login,success,bob.smith,192.168.1.12,,workstation-47,,,3379,Normal login activity for user bob.smith
+2026-02-18T01:02:06.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 35000
+2026-02-22T04:04:06.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 5000
+2026-01-29T10:23:22.094445,EDR,LOW,query_db,success,david.wilson,10.0.0.5,,workstation-50,/logs/application.log,,2624,Normal query_db activity for user david.wilson
+2026-02-21T06:51:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 7
+2026-02-20T05:19:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 68
+2026-02-21T07:01:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 125
+2026-02-09T10:37:55.094445,EDR,LOW,report_generation,success,bob.smith,192.168.1.10,,workstation-11,,,3483,Normal report_generation activity for user bob.smith
+2026-01-30T15:09:48.094445,EDR,LOW,logout,success,eve.martinez,192.168.1.12,,workstation-27,,,1964,Normal logout activity for user eve.martinez
+2026-02-12T10:13:10.094445,EDR,MEDIUM,login,success,eve.martinez,192.168.1.10,,workstation-42,,,4073,Normal login activity for user eve.martinez
+2026-02-18T01:01:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 32000
+2026-02-22T04:06:56.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 22000
+2026-02-05T11:40:54.094445,EDR,MEDIUM,query_db,success,frank.anderson,10.0.1.10,,workstation-04,/home/finance/accounts.xlsx,,3175,Normal query_db activity for user frank.anderson
+2026-02-18T00:58:46.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 15000
+2026-02-21T06:57:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 77
+2026-01-23T16:31:25.094445,application,MEDIUM,file_access,success,frank.anderson,10.0.0.5,10.0.0.5,workstation-49,/home/finance/sensitive_data.csv,99317,4905,Normal file_access activity for user frank.anderson
+2026-02-05T11:56:48.094445,EDR,LOW,view_account,success,eve.martinez,10.0.0.5,,workstation-11,,,3707,Normal view_account activity for user eve.martinez
+2026-02-20T05:22:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 97
+2026-01-27T16:28:38.094445,EDR,MEDIUM,login,success,david.wilson,10.0.0.6,,workstation-34,,,497,Normal login activity for user david.wilson
+2026-02-20T14:37:12.094445,SIEM,HIGH,login,success,charlie.davis,91.193.180.140,,web-portal-01,,,,Login from new geographic location for charlie.davis: 91.193.180.140
+2026-01-30T12:36:10.094445,SIEM,LOW,report_generation,success,frank.anderson,10.0.1.10,,workstation-41,,,2416,Normal report_generation activity for user frank.anderson
+2026-02-18T00:57:06.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 5000
+2026-02-02T10:09:27.094445,EDR,LOW,view_account,success,charlie.davis,10.0.1.10,192.168.1.21,workstation-10,,,605,Normal view_account activity for user charlie.davis
+2026-01-27T17:34:01.094445,EDR,MEDIUM,view_account,success,bob.smith,10.0.0.5,10.0.1.10,workstation-40,,,3305,Normal view_account activity for user bob.smith
+2026-02-21T07:47:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_6.xlsx,23693505,,bob.smith copied file to removable media
+2026-02-11T13:34:51.094445,EDR,LOW,api_call,success,alice.johnson,192.168.1.12,10.0.1.10,workstation-34,,,2649,Normal api_call activity for user alice.johnson
+2026-02-18T00:56:46.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 3000
+2026-02-21T06:55:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 58
+2026-02-20T05:14:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 0
+2026-02-18T00:56:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 1000
+2026-02-20T05:28:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 175
+2026-02-20T05:22:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 100
+2026-02-11T13:14:23.094445,application,LOW,view_account,success,alice.johnson,192.168.1.11,10.0.1.10,workstation-37,,,4537,Normal view_account activity for user alice.johnson
+2026-02-20T05:30:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 194
+2026-01-30T13:13:08.094445,EDR,LOW,login,success,david.wilson,192.168.1.10,192.168.1.20,workstation-20,,,2671,Normal login activity for user david.wilson
+2026-01-26T09:38:51.094445,application,MEDIUM,login,success,eve.martinez,10.0.0.5,,workstation-04,,,3733,Normal login activity for user eve.martinez
+2026-01-30T14:34:51.094445,EDR,LOW,logout,success,grace.taylor,192.168.1.12,192.168.1.21,workstation-43,,,3375,Normal logout activity for user grace.taylor
+2026-02-06T12:04:41.094445,EDR,LOW,login,success,grace.taylor,10.0.0.6,,workstation-07,,,3132,Normal login activity for user grace.taylor
+2026-02-05T10:39:36.094445,application,LOW,login,success,bob.smith,192.168.1.21,,workstation-45,,,1682,Normal login activity for user bob.smith
+2026-02-21T06:51:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 11
+2026-02-20T15:42:49.094445,SIEM,LOW,view_account,success,alice.johnson,192.168.1.12,,workstation-32,,,1892,Normal view_account activity for user alice.johnson
+2026-02-20T05:17:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 45
+2026-01-27T12:02:58.094445,EDR,LOW,api_call,success,david.wilson,192.168.1.12,10.0.0.5,workstation-38,,,1681,Normal api_call activity for user david.wilson
+2026-02-20T05:23:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 110
+2026-01-23T11:50:34.094445,EDR,MEDIUM,login,success,frank.anderson,192.168.1.12,192.168.1.20,workstation-49,,,1696,Normal login activity for user frank.anderson
+2026-01-29T16:18:58.094445,SIEM,LOW,query_db,success,bob.smith,10.0.0.6,,workstation-43,/reports/daily_transactions.pdf,,1236,Normal query_db activity for user bob.smith
+2026-02-20T05:25:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 138
+2026-02-20T05:19:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 60
+2026-02-20T05:15:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 16
+2026-02-13T10:18:00.094445,EDR,LOW,view_account,success,david.wilson,192.168.1.10,192.168.1.20,workstation-12,,,3771,Normal view_account activity for user david.wilson
+2026-02-21T06:58:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 90
+2026-02-20T05:15:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 19
+2026-02-06T15:53:19.094445,SIEM,LOW,logout,success,eve.martinez,10.0.0.6,,workstation-37,,,4352,Normal logout activity for user eve.martinez
+2026-02-21T06:51:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 9
+2026-02-13T11:39:13.094445,EDR,LOW,query_db,success,charlie.davis,10.0.1.11,10.0.1.10,workstation-18,/logs/application.log,,317,Normal query_db activity for user charlie.davis
+2026-02-13T12:18:36.094445,application,LOW,view_account,success,bob.smith,192.168.1.21,192.168.1.12,workstation-09,,,1959,Normal view_account activity for user bob.smith
+2026-02-20T05:59:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_0.xlsx,42140752,,bob.smith copied file to removable media
+2026-02-20T14:42:57.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/911587,,,charlie.davis viewing account details rapidly
+2026-02-21T06:57:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 85
+2026-02-20T05:23:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 116
+2026-02-21T06:51:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 3
+2026-02-05T14:10:17.094445,application,MEDIUM,api_call,success,eve.martinez,10.0.0.5,,workstation-06,,,1926,Normal api_call activity for user eve.martinez
+2026-02-20T14:42:24.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/901488,,,charlie.davis viewing account details rapidly
+2026-02-05T14:04:56.094445,SIEM,MEDIUM,view_account,success,bob.smith,192.168.1.11,,workstation-01,,,104,Normal view_account activity for user bob.smith
+2026-01-27T13:14:10.094445,SIEM,LOW,login,success,alice.johnson,192.168.1.20,,workstation-22,,,4729,Normal login activity for user alice.johnson
+2026-02-18T00:35:16.094445,SIEM,HIGH,failed_login,failure,db_admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 5 for db_admin from 45.33.32.156
+2026-02-20T14:43:06.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/602788,,,charlie.davis viewing account details rapidly
+2026-02-21T08:05:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_15.xlsx,27133257,,bob.smith copied file to removable media
+2026-02-21T06:55:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 53
+2026-01-30T09:03:16.094445,SIEM,LOW,logout,success,grace.taylor,192.168.1.20,,workstation-01,,,2822,Normal logout activity for user grace.taylor
+2026-01-23T13:20:59.094445,SIEM,LOW,logout,success,frank.anderson,10.0.1.11,,workstation-47,,,2832,Normal logout activity for user frank.anderson
+2026-02-20T05:15:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 20
+2026-02-06T11:47:25.094445,application,MEDIUM,file_access,success,eve.martinez,192.168.1.11,192.168.1.11,workstation-24,/home/finance/sensitive_data.csv,88264,2349,Normal file_access activity for user eve.martinez
+2026-02-17T14:34:59.094445,EDR,LOW,login,success,charlie.davis,192.168.1.11,192.168.1.11,workstation-03,,,2087,Normal login activity for user charlie.davis
+2026-02-21T06:58:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 91
+2026-02-20T05:28:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 170
+2026-02-21T06:57:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 78
+2026-02-04T12:08:14.094445,SIEM,MEDIUM,logout,success,david.wilson,192.168.1.20,192.168.1.11,workstation-44,,,4606,Normal logout activity for user david.wilson
+2026-02-13T09:24:50.094445,application,MEDIUM,api_call,success,david.wilson,192.168.1.12,10.0.1.10,workstation-27,,,4533,Normal api_call activity for user david.wilson
+2026-02-12T16:52:16.094445,application,MEDIUM,file_access,success,eve.martinez,192.168.1.10,192.168.1.21,workstation-27,/reports/daily_transactions.pdf,31298,1275,Normal file_access activity for user eve.martinez
+2026-02-21T06:54:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 39
+2026-02-17T17:10:38.094445,application,LOW,file_access,success,david.wilson,192.168.1.12,,workstation-43,/database/customer_pii,79523,1117,Normal file_access activity for user david.wilson
+2026-02-21T06:54:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 41
+2026-02-20T05:26:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 144
+2026-02-20T05:20:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 78
+2026-02-21T07:02:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 136
+2026-02-18T00:57:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 7000
+2026-02-02T14:05:07.094445,application,LOW,logout,success,david.wilson,192.168.1.11,192.168.1.21,workstation-50,,,4428,Normal logout activity for user david.wilson
+2026-01-26T09:52:36.094445,SIEM,LOW,report_generation,success,eve.martinez,10.0.0.6,192.168.1.10,workstation-05,,,1585,Normal report_generation activity for user eve.martinez
+2026-02-05T14:59:01.094445,SIEM,LOW,file_access,success,grace.taylor,10.0.0.5,192.168.1.12,workstation-33,/database/customer_accounts,1540,667,Normal file_access activity for user grace.taylor
+2026-01-23T10:33:41.094445,EDR,LOW,login,success,bob.smith,192.168.1.20,192.168.1.12,workstation-19,,,3129,Normal login activity for user bob.smith
+2026-02-21T06:51:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 10
+2026-02-09T15:51:22.094445,EDR,MEDIUM,logout,success,frank.anderson,192.168.1.11,10.0.0.6,workstation-28,,,3946,Normal logout activity for user frank.anderson
+2026-02-20T14:44:00.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/498027,,,charlie.davis viewing account details rapidly
+2026-02-20T14:53:41.094445,EDR,LOW,login,success,charlie.davis,10.0.1.11,192.168.1.11,workstation-04,,,2818,Normal login activity for user charlie.davis
+2026-02-21T07:01:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 131
+2026-02-21T06:53:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 34
+2026-02-18T01:00:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 24000
+2026-02-06T15:31:42.094445,SIEM,LOW,login,success,grace.taylor,192.168.1.21,,workstation-40,,,3029,Normal login activity for user grace.taylor
+2026-02-20T11:20:57.094445,EDR,LOW,logout,success,david.wilson,10.0.0.5,192.168.1.10,workstation-26,,,1138,Normal logout activity for user david.wilson
+2026-02-13T17:21:17.094445,application,MEDIUM,logout,success,david.wilson,10.0.1.10,192.168.1.21,workstation-21,,,4340,Normal logout activity for user david.wilson
+2026-02-05T11:23:19.094445,application,LOW,login,success,david.wilson,10.0.1.11,192.168.1.11,workstation-36,,,4756,Normal login activity for user david.wilson
+2026-02-21T07:35:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_0.xlsx,18368964,,bob.smith copied file to removable media
+2026-02-20T15:06:12.094445,application,CRITICAL,api_call,success,charlie.davis,91.193.180.140,,,/api/v1/transfer_funds,4228,,Fund transfer API called by charlie.davis from suspicious IP
+2026-02-21T06:50:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 1
+2026-02-17T15:57:10.094445,SIEM,LOW,logout,success,charlie.davis,10.0.0.5,10.0.0.6,workstation-03,,,4279,Normal logout activity for user charlie.davis
+2026-02-20T06:13:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_7.xlsx,25563030,,bob.smith copied file to removable media
+2026-01-23T10:35:16.094445,EDR,MEDIUM,login,success,bob.smith,192.168.1.11,,workstation-17,,,2986,Normal login activity for user bob.smith
+2026-02-20T15:02:12.094445,application,CRITICAL,api_call,success,charlie.davis,91.193.180.140,,,/api/v1/transfer_funds,3624,,Fund transfer API called by charlie.davis from suspicious IP
+2026-02-05T13:27:02.094445,application,LOW,view_account,success,charlie.davis,192.168.1.10,,workstation-03,,,1496,Normal view_account activity for user charlie.davis
+2026-02-22T04:18:16.094445,network,CRITICAL,data_export,success,admin,192.168.1.10,45.33.32.156,,/database/customer_pii,532149101,,Large data transfer to external IP 45.33.32.156
+2026-01-23T09:12:37.094445,EDR,MEDIUM,file_access,success,frank.anderson,192.168.1.10,,workstation-28,/database/transactions,51188,1528,Normal file_access activity for user frank.anderson
+2026-02-20T05:25:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 133
+2026-01-23T15:24:23.094445,application,LOW,login,success,alice.johnson,10.0.1.10,,workstation-38,,,792,Normal login activity for user alice.johnson
+2026-02-21T07:01:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 130
+2026-02-20T05:20:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 75
+2026-01-29T15:31:31.094445,EDR,LOW,api_call,success,frank.anderson,192.168.1.10,,workstation-44,,,2935,Normal api_call activity for user frank.anderson
+2026-02-20T05:23:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 112
+2026-02-20T05:25:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 137
+2026-02-16T15:59:46.094445,application,LOW,logout,success,eve.martinez,10.0.0.6,192.168.1.20,workstation-36,,,3447,Normal logout activity for user eve.martinez
+2026-02-09T14:28:23.094445,EDR,LOW,file_access,success,grace.taylor,192.168.1.12,,workstation-24,/database/credit_cards,56477,3214,Normal file_access activity for user grace.taylor
+2026-01-23T13:49:50.094445,application,MEDIUM,query_db,success,david.wilson,192.168.1.11,192.168.1.20,workstation-25,/reports/audit_trail.xlsx,,609,Normal query_db activity for user david.wilson
+2026-02-12T16:40:55.094445,SIEM,MEDIUM,login,success,grace.taylor,192.168.1.20,,workstation-01,,,3109,Normal login activity for user grace.taylor
+2026-02-20T05:19:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 67
+2026-02-21T06:57:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 82
+2026-02-20T05:20:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 81
+2026-02-20T05:14:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 4
+2026-02-11T15:44:20.094445,SIEM,MEDIUM,view_account,success,grace.taylor,192.168.1.10,,workstation-32,,,2590,Normal view_account activity for user grace.taylor
+2026-02-06T14:07:07.094445,EDR,LOW,logout,success,frank.anderson,192.168.1.21,10.0.0.6,workstation-12,,,684,Normal logout activity for user frank.anderson
+2026-02-21T07:49:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_7.xlsx,31411058,,bob.smith copied file to removable media
+2026-01-27T11:14:30.094445,application,LOW,query_db,success,eve.martinez,192.168.1.10,192.168.1.10,workstation-35,/admin/user_management,,3373,Normal query_db activity for user eve.martinez
+2026-02-20T05:14:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 9
+2026-02-03T15:34:28.094445,SIEM,MEDIUM,report_generation,success,charlie.davis,192.168.1.10,192.168.1.21,workstation-14,,,2618,Normal report_generation activity for user charlie.davis
+2026-02-13T16:35:31.094445,SIEM,LOW,query_db,success,alice.johnson,192.168.1.20,,workstation-40,/api/v1/account_balance,,4470,Normal query_db activity for user alice.johnson
+2026-02-22T04:08:16.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 30000
+2026-02-19T13:06:17.094445,SIEM,LOW,query_db,success,grace.taylor,192.168.1.12,10.0.1.11,workstation-03,/home/finance/sensitive_data.csv,,4487,Normal query_db activity for user grace.taylor
+2026-02-12T10:37:53.094445,application,LOW,logout,success,david.wilson,192.168.1.20,10.0.0.6,workstation-28,,,4488,Normal logout activity for user david.wilson
+2026-02-22T04:03:46.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 3000
+2026-02-20T05:21:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 92
+2026-02-20T14:42:12.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/457172,,,charlie.davis viewing account details rapidly
+2026-02-20T05:29:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 187
+2026-01-28T10:09:50.094445,EDR,MEDIUM,login,success,charlie.davis,10.0.1.10,,workstation-05,,,3883,Normal login activity for user charlie.davis
+2026-02-20T05:04:11.094445,SIEM,HIGH,after_hours_login,success,bob.smith,103.21.45.89,,workstation-15,,,,After-hours login at 5:04 for bob.smith
+2026-02-20T05:18:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 46
+2026-02-21T07:00:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 111
+2026-02-03T09:05:57.094445,SIEM,LOW,api_call,success,alice.johnson,192.168.1.20,192.168.1.10,workstation-22,,,2337,Normal api_call activity for user alice.johnson
+2026-02-06T14:34:57.094445,SIEM,MEDIUM,view_account,success,charlie.davis,192.168.1.21,10.0.0.6,workstation-21,,,2530,Normal view_account activity for user charlie.davis
+2026-01-30T13:21:29.094445,application,LOW,view_account,success,bob.smith,192.168.1.21,,workstation-49,,,1144,Normal view_account activity for user bob.smith
+2026-02-20T16:22:00.094445,SIEM,LOW,logout,success,david.wilson,10.0.0.5,10.0.1.11,workstation-13,,,2146,Normal logout activity for user david.wilson
+2026-01-27T13:26:18.094445,SIEM,LOW,report_generation,success,alice.johnson,10.0.0.6,,workstation-50,,,3248,Normal report_generation activity for user alice.johnson
+2026-02-18T09:49:38.094445,SIEM,LOW,login,success,frank.anderson,192.168.1.11,,workstation-05,,,2048,Normal login activity for user frank.anderson
+2026-01-29T14:40:34.094445,EDR,LOW,login,success,alice.johnson,192.168.1.11,,workstation-33,,,151,Normal login activity for user alice.johnson
+2026-02-17T13:03:54.094445,application,LOW,logout,success,bob.smith,192.168.1.20,,workstation-05,,,3729,Normal logout activity for user bob.smith
+2026-02-02T09:30:30.094445,EDR,LOW,login,success,grace.taylor,192.168.1.11,,workstation-07,,,3720,Normal login activity for user grace.taylor
+2026-02-21T06:52:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 17
+2026-02-21T06:59:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 110
+2026-02-21T06:59:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 100
+2026-02-18T01:11:16.094445,network,CRITICAL,data_export,success,db_admin,192.168.1.10,45.33.32.156,,/database/customer_pii,822787724,,Large data transfer to external IP 45.33.32.156
+2026-02-21T07:01:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 129
+2026-02-20T05:22:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 96
+2026-02-22T03:53:16.094445,SIEM,CRITICAL,login,success,admin,45.33.32.156,,auth-server-01,,,,Successful login for admin from 45.33.32.156 after multiple failures
+2026-01-30T10:49:23.094445,EDR,LOW,view_account,success,grace.taylor,192.168.1.21,192.168.1.10,workstation-41,,,1782,Normal view_account activity for user grace.taylor
+2026-02-22T04:05:36.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 14000
+2026-02-20T06:17:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_9.xlsx,25504087,,bob.smith copied file to removable media
+2026-02-06T11:29:19.094445,SIEM,LOW,file_access,success,frank.anderson,192.168.1.20,192.168.1.21,workstation-41,/logs/application.log,76102,517,Normal file_access activity for user frank.anderson
+2026-02-21T06:58:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 98
+2026-02-21T06:56:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 67
+2026-01-30T12:05:21.094445,application,MEDIUM,view_account,success,charlie.davis,192.168.1.11,,workstation-17,,,3293,Normal view_account activity for user charlie.davis
+2026-02-21T06:57:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 86
+2026-02-20T05:26:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 143
+2026-02-22T04:06:36.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 20000
+2026-02-20T14:43:57.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/354912,,,charlie.davis viewing account details rapidly
+2026-02-02T12:40:07.094445,EDR,LOW,login,success,grace.taylor,192.168.1.21,,workstation-19,,,1642,Normal login activity for user grace.taylor
+2026-02-21T07:01:58.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 134
+2026-02-16T13:58:25.094445,application,LOW,file_access,success,david.wilson,192.168.1.11,,workstation-40,/logs/application.log,32555,4194,Normal file_access activity for user david.wilson
+2026-02-20T10:29:25.094445,application,MEDIUM,login,success,bob.smith,192.168.1.21,192.168.1.20,workstation-05,,,2373,Normal login activity for user bob.smith
+2026-02-13T10:43:19.094445,application,LOW,login,success,charlie.davis,192.168.1.21,,workstation-49,,,3728,Normal login activity for user charlie.davis
+2026-02-12T09:02:06.094445,SIEM,MEDIUM,logout,success,grace.taylor,192.168.1.10,,workstation-44,,,1006,Normal logout activity for user grace.taylor
+2026-02-20T05:16:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 33
+2026-02-21T06:55:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 51
+2026-02-21T07:00:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 118
+2026-02-09T13:00:42.094445,EDR,LOW,view_account,success,david.wilson,192.168.1.21,,workstation-13,,,4194,Normal view_account activity for user david.wilson
+2026-02-21T07:02:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 137
+2026-02-09T10:33:11.094445,SIEM,LOW,report_generation,success,frank.anderson,192.168.1.11,,workstation-23,,,4998,Normal report_generation activity for user frank.anderson
+2026-02-21T06:55:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 54
+2026-02-06T17:43:29.094445,application,LOW,view_account,success,grace.taylor,10.0.0.6,10.0.1.10,workstation-19,,,1782,Normal view_account activity for user grace.taylor
+2026-02-20T05:30:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 193
+2026-02-12T16:34:38.094445,SIEM,LOW,logout,success,david.wilson,192.168.1.10,10.0.1.10,workstation-37,,,4002,Normal logout activity for user david.wilson
+2026-02-20T05:24:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 124
+2026-02-22T03:32:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 2 for admin from 45.33.32.156
+2026-02-06T12:44:45.094445,SIEM,LOW,login,success,eve.martinez,192.168.1.12,,workstation-36,,,1001,Normal login activity for user eve.martinez
+2026-02-13T13:41:59.094445,SIEM,LOW,report_generation,success,alice.johnson,192.168.1.12,192.168.1.21,workstation-48,,,2593,Normal report_generation activity for user alice.johnson
+2026-02-20T05:20:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 72
+2026-02-18T01:01:06.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 29000
+2026-01-30T15:10:50.094445,SIEM,LOW,report_generation,success,alice.johnson,10.0.1.10,,workstation-25,,,4349,Normal report_generation activity for user alice.johnson
+2026-02-16T09:03:31.094445,EDR,LOW,logout,success,charlie.davis,10.0.0.5,,workstation-13,,,2186,Normal logout activity for user charlie.davis
+2026-02-20T05:17:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 37
+2026-02-22T04:07:46.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 27000
+2026-02-21T06:59:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 105
+2026-02-19T14:52:19.094445,SIEM,LOW,logout,success,frank.anderson,192.168.1.12,,workstation-08,,,4989,Normal logout activity for user frank.anderson
+2026-02-03T17:01:27.094445,EDR,LOW,query_db,success,eve.martinez,10.0.0.5,192.168.1.20,workstation-49,/home/finance/sensitive_data.csv,,3348,Normal query_db activity for user eve.martinez
+2026-02-21T06:58:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 96
+2026-02-13T10:56:31.094445,SIEM,LOW,login,success,alice.johnson,192.168.1.21,192.168.1.21,workstation-15,,,3044,Normal login activity for user alice.johnson
+2026-02-18T00:54:16.094445,EDR,CRITICAL,privilege_escalation,success,db_admin,,,db-server-01,,,,db_admin escalated to SYSTEM privileges on db-server-01
+2026-02-21T06:59:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 103
+2026-02-11T13:03:13.094445,EDR,LOW,login,success,alice.johnson,10.0.1.10,,workstation-24,,,2372,Normal login activity for user alice.johnson
+2026-02-02T16:49:45.094445,EDR,LOW,query_db,success,frank.anderson,192.168.1.10,10.0.0.5,workstation-44,/home/finance/sensitive_data.csv,,4317,Normal query_db activity for user frank.anderson
+2026-01-29T11:27:33.094445,SIEM,LOW,api_call,success,eve.martinez,10.0.1.11,,workstation-17,,,3024,Normal api_call activity for user eve.martinez
+2026-02-04T12:42:46.094445,SIEM,MEDIUM,logout,success,david.wilson,192.168.1.12,,workstation-10,,,3447,Normal logout activity for user david.wilson
+2026-02-09T11:28:04.094445,EDR,LOW,login,success,alice.johnson,10.0.1.10,192.168.1.20,workstation-38,,,4890,Normal login activity for user alice.johnson
+2026-01-30T12:12:46.094445,application,MEDIUM,login,success,bob.smith,10.0.0.5,10.0.0.5,workstation-45,,,4619,Normal login activity for user bob.smith
+2026-02-11T15:52:03.094445,application,MEDIUM,logout,success,grace.taylor,192.168.1.11,,workstation-25,,,443,Normal logout activity for user grace.taylor
+2026-01-30T09:39:43.094445,application,MEDIUM,logout,success,grace.taylor,10.0.0.6,,workstation-25,,,991,Normal logout activity for user grace.taylor
+2026-02-17T09:17:12.094445,application,MEDIUM,logout,success,david.wilson,10.0.0.5,10.0.0.6,workstation-38,,,1308,Normal logout activity for user david.wilson
+2026-02-18T00:58:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 13000
+2026-02-20T05:19:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 59
+2026-02-20T05:26:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 149
+2026-02-18T00:51:16.094445,EDR,CRITICAL,lateral_movement,success,db_admin,45.33.32.156,192.168.1.10,db-server-01,,,,SMB connection from 45.33.32.156 to internal database server
+2026-02-20T10:33:41.094445,application,MEDIUM,login,success,grace.taylor,10.0.0.5,,workstation-21,,,4068,Normal login activity for user grace.taylor
+2026-02-13T10:12:18.094445,application,LOW,login,success,eve.martinez,10.0.1.10,,workstation-20,,,3992,Normal login activity for user eve.martinez
+2026-02-21T06:54:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 43
+2026-02-06T10:51:07.094445,EDR,MEDIUM,report_generation,success,eve.martinez,10.0.0.5,192.168.1.11,workstation-25,,,4690,Normal report_generation activity for user eve.martinez
+2026-02-12T09:37:47.094445,SIEM,LOW,api_call,success,david.wilson,10.0.0.5,10.0.1.11,workstation-20,,,4113,Normal api_call activity for user david.wilson
+2026-02-20T05:29:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 185
+2026-02-02T13:57:12.094445,EDR,LOW,view_account,success,grace.taylor,192.168.1.12,192.168.1.20,workstation-24,,,4379,Normal view_account activity for user grace.taylor
+2026-02-20T05:16:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 27
+2026-02-20T05:28:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 177
+2026-02-21T07:00:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 114
+2026-02-06T16:04:43.094445,SIEM,MEDIUM,query_db,success,eve.martinez,10.0.0.6,,workstation-10,/reports/audit_trail.xlsx,,3946,Normal query_db activity for user eve.martinez
+2026-01-30T14:39:26.094445,application,LOW,view_account,success,grace.taylor,10.0.0.5,,workstation-14,,,2095,Normal view_account activity for user grace.taylor
+2026-02-17T17:07:17.094445,EDR,MEDIUM,report_generation,success,frank.anderson,10.0.0.5,,workstation-13,,,558,Normal report_generation activity for user frank.anderson
+2026-02-20T14:43:24.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/446395,,,charlie.davis viewing account details rapidly
+2026-01-23T14:52:54.094445,application,LOW,view_account,success,grace.taylor,192.168.1.11,,workstation-28,,,3048,Normal view_account activity for user grace.taylor
+2026-02-20T05:17:46.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 43
+2026-01-30T11:34:24.094445,SIEM,LOW,logout,success,bob.smith,10.0.0.5,,workstation-49,,,533,Normal logout activity for user bob.smith
+2026-02-18T01:01:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 31000
+2026-02-18T00:59:46.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 21000
+2026-02-03T11:56:22.094445,SIEM,LOW,logout,success,grace.taylor,10.0.1.10,,workstation-25,,,1206,Normal logout activity for user grace.taylor
+2026-02-21T07:00:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 112
+2026-01-23T16:45:39.094445,EDR,MEDIUM,logout,success,david.wilson,10.0.1.11,192.168.1.21,workstation-27,,,4588,Normal logout activity for user david.wilson
+2026-02-21T06:51:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 13
+2026-02-13T14:08:23.094445,application,LOW,logout,success,charlie.davis,10.0.0.5,,workstation-42,,,1220,Normal logout activity for user charlie.davis
+2026-02-10T12:03:22.094445,EDR,MEDIUM,logout,success,frank.anderson,192.168.1.10,10.0.1.10,workstation-12,,,1874,Normal logout activity for user frank.anderson
+2026-02-21T06:55:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 59
+2026-02-21T06:52:23.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 19
+2026-02-20T05:17:31.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 40
+2026-01-23T17:43:10.094445,SIEM,MEDIUM,logout,success,eve.martinez,10.0.1.10,192.168.1.10,workstation-38,,,990,Normal logout activity for user eve.martinez
+2026-02-20T11:16:03.094445,application,LOW,view_account,success,david.wilson,10.0.0.6,,workstation-35,,,2178,Normal view_account activity for user david.wilson
+2026-02-13T09:57:09.094445,SIEM,MEDIUM,file_access,success,david.wilson,10.0.0.6,192.168.1.21,workstation-41,/database/customer_pii,20921,211,Normal file_access activity for user david.wilson
+2026-02-21T06:51:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 5
+2026-01-29T12:13:23.094445,SIEM,LOW,view_account,success,david.wilson,10.0.0.5,192.168.1.20,workstation-45,,,1013,Normal view_account activity for user david.wilson
+2026-01-30T11:17:36.094445,EDR,LOW,login,success,david.wilson,192.168.1.12,,workstation-46,,,3245,Normal login activity for user david.wilson
+2026-02-20T05:29:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 180
+2026-02-20T05:15:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 15
+2026-02-05T14:22:29.094445,application,LOW,logout,success,bob.smith,192.168.1.20,,workstation-05,,,348,Normal logout activity for user bob.smith
+2026-02-20T05:17:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 35
+2026-02-18T01:00:26.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 25000
+2026-01-26T16:58:44.094445,SIEM,LOW,login,success,frank.anderson,10.0.0.6,,workstation-40,,,2080,Normal login activity for user frank.anderson
+2026-02-03T15:18:31.094445,EDR,LOW,query_db,success,bob.smith,192.168.1.20,192.168.1.11,workstation-41,/database/credit_cards,,3536,Normal query_db activity for user bob.smith
+2026-02-21T06:53:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 37
+2026-02-21T06:54:53.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 49
+2026-02-20T05:29:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 189
+2026-01-28T10:07:34.094445,EDR,LOW,logout,success,david.wilson,10.0.1.10,10.0.1.11,workstation-19,,,906,Normal logout activity for user david.wilson
+2026-02-12T16:45:12.094445,SIEM,MEDIUM,logout,success,alice.johnson,10.0.0.5,,workstation-50,,,1776,Normal logout activity for user alice.johnson
+2026-02-20T05:22:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 99
+2026-02-11T13:48:55.094445,EDR,LOW,query_db,success,david.wilson,192.168.1.12,,workstation-39,/database/customer_pii,,4191,Normal query_db activity for user david.wilson
+2026-02-20T05:24:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 128
+2026-02-03T12:20:58.094445,EDR,LOW,logout,success,frank.anderson,192.168.1.10,,workstation-05,,,1383,Normal logout activity for user frank.anderson
+2026-01-23T10:25:53.094445,EDR,MEDIUM,logout,success,alice.johnson,10.0.1.10,,workstation-48,,,878,Normal logout activity for user alice.johnson
+2026-02-09T11:26:42.094445,EDR,LOW,login,success,frank.anderson,192.168.1.20,,workstation-06,,,3841,Normal login activity for user frank.anderson
+2026-02-20T14:42:51.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/167375,,,charlie.davis viewing account details rapidly
+2026-01-27T15:06:54.094445,EDR,LOW,view_account,success,eve.martinez,10.0.1.10,,workstation-07,,,4584,Normal view_account activity for user eve.martinez
+2026-02-09T14:41:21.094445,application,LOW,query_db,success,eve.martinez,10.0.0.6,,workstation-44,/admin/user_management,,2423,Normal query_db activity for user eve.martinez
+2026-02-20T05:21:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 82
+2026-02-13T13:07:05.094445,application,LOW,logout,success,alice.johnson,192.168.1.10,,workstation-14,,,1501,Normal logout activity for user alice.johnson
+2026-02-02T13:07:39.094445,application,LOW,api_call,success,eve.martinez,10.0.1.11,192.168.1.12,workstation-24,,,4959,Normal api_call activity for user eve.martinez
+2026-02-20T14:43:30.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/864649,,,charlie.davis viewing account details rapidly
+2026-02-20T05:23:36.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 113
+2026-02-21T06:58:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 88
+2026-02-20T12:41:21.094445,SIEM,LOW,login,success,eve.martinez,192.168.1.21,10.0.1.11,workstation-41,,,4151,Normal login activity for user eve.martinez
+2026-02-20T05:17:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 34
+2026-02-20T05:23:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 117
+2026-02-16T17:22:05.094445,SIEM,LOW,login,success,bob.smith,192.168.1.21,192.168.1.12,workstation-11,,,773,Normal login activity for user bob.smith
+2026-02-13T16:13:42.094445,EDR,LOW,logout,success,eve.martinez,192.168.1.10,,workstation-01,,,823,Normal logout activity for user eve.martinez
+2026-02-22T03:46:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 9 for admin from 45.33.32.156
+2026-02-20T05:17:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 39
+2026-02-21T08:03:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_14.xlsx,28306160,,bob.smith copied file to removable media
+2026-02-18T10:06:11.094445,EDR,LOW,logout,success,charlie.davis,192.168.1.11,10.0.0.6,workstation-14,,,778,Normal logout activity for user charlie.davis
+2026-02-11T09:52:59.094445,SIEM,LOW,logout,success,alice.johnson,192.168.1.12,10.0.1.11,workstation-35,,,177,Normal logout activity for user alice.johnson
+2026-02-20T05:16:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 24
+2026-02-21T06:57:43.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 83
+2026-02-20T05:20:21.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 74
+2026-02-18T11:39:14.094445,SIEM,MEDIUM,file_access,success,grace.taylor,192.168.1.12,10.0.1.11,workstation-33,/database/customer_accounts,76429,3640,Normal file_access activity for user grace.taylor
+2026-02-20T05:21:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 93
+2026-02-12T14:11:37.094445,SIEM,MEDIUM,logout,success,charlie.davis,192.168.1.12,,workstation-36,,,3396,Normal logout activity for user charlie.davis
+2026-02-20T05:15:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 10
+2026-02-21T06:40:48.094445,SIEM,HIGH,after_hours_login,success,bob.smith,103.21.45.89,,workstation-06,,,,After-hours login at 6:40 for bob.smith
+2026-02-20T06:05:11.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_3.xlsx,22443646,,bob.smith copied file to removable media
+2026-02-18T00:56:56.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 4000
+2026-01-26T15:51:47.094445,application,MEDIUM,login,success,frank.anderson,192.168.1.10,,workstation-42,,,2781,Normal login activity for user frank.anderson
+2026-02-20T05:14:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 3
+2026-02-20T05:29:06.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 179
+2026-02-21T06:56:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 66
+2026-01-30T17:36:31.094445,application,LOW,logout,success,charlie.davis,10.0.1.10,192.168.1.12,workstation-46,,,3856,Normal logout activity for user charlie.davis
+2026-02-21T07:01:03.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 123
+2026-02-21T06:52:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 21
+2026-01-27T17:14:02.094445,application,LOW,logout,success,bob.smith,10.0.1.11,10.0.1.11,workstation-21,,,2164,Normal logout activity for user bob.smith
+2026-02-19T16:21:22.094445,EDR,LOW,login,success,frank.anderson,192.168.1.20,10.0.0.5,workstation-27,,,1445,Normal login activity for user frank.anderson
+2026-02-13T15:59:04.094445,EDR,LOW,logout,success,charlie.davis,10.0.1.10,192.168.1.21,workstation-31,,,4920,Normal logout activity for user charlie.davis
+2026-02-21T06:54:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 42
+2026-02-18T00:56:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 2000
+2026-02-06T12:46:42.094445,application,LOW,view_account,success,charlie.davis,10.0.0.5,192.168.1.20,workstation-30,,,4213,Normal view_account activity for user charlie.davis
+2026-02-20T11:34:26.094445,EDR,LOW,login,success,eve.martinez,192.168.1.10,,workstation-10,,,4235,Normal login activity for user eve.martinez
+2026-02-18T09:00:09.094445,application,LOW,login,success,eve.martinez,10.0.1.11,10.0.0.5,workstation-42,,,3818,Normal login activity for user eve.martinez
+2026-02-20T05:23:11.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 108
+2026-02-21T06:54:48.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 48
+2026-02-20T11:28:41.094445,EDR,LOW,query_db,success,alice.johnson,192.168.1.10,192.168.1.20,workstation-10,/database/credit_cards,,462,Normal query_db activity for user alice.johnson
+2026-01-30T16:58:36.094445,EDR,MEDIUM,logout,success,alice.johnson,192.168.1.21,,workstation-18,,,4487,Normal logout activity for user alice.johnson
+2026-01-30T11:29:29.094445,SIEM,LOW,query_db,success,eve.martinez,10.0.1.11,10.0.1.10,workstation-33,/database/transactions,,4988,Normal query_db activity for user eve.martinez
+2026-02-20T05:16:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 30
+2026-02-20T16:33:54.094445,SIEM,LOW,view_account,success,frank.anderson,192.168.1.10,,workstation-06,,,3161,Normal view_account activity for user frank.anderson
+2026-02-18T01:01:16.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 30000
+2026-02-22T04:07:36.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 26000
+2026-02-20T05:26:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 142
+2026-02-12T17:17:55.094445,application,MEDIUM,logout,success,bob.smith,10.0.0.6,,workstation-24,,,3500,Normal logout activity for user bob.smith
+2026-02-20T15:08:12.094445,application,CRITICAL,api_call,success,charlie.davis,91.193.180.140,,,/api/v1/transfer_funds,3338,,Fund transfer API called by charlie.davis from suspicious IP
+2026-02-21T07:01:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 126
+2026-02-17T12:42:10.094445,SIEM,LOW,api_call,success,bob.smith,10.0.0.6,,workstation-45,,,3576,Normal api_call activity for user bob.smith
+2026-02-20T05:22:01.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 94
+2026-02-13T15:15:40.094445,application,LOW,login,success,bob.smith,192.168.1.20,10.0.0.6,workstation-17,,,3024,Normal login activity for user bob.smith
+2026-02-20T05:14:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 1
+2026-02-22T04:05:46.094445,database,HIGH,bulk_query,success,admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 15000
+2026-02-12T15:00:05.094445,EDR,LOW,login,success,charlie.davis,192.168.1.12,192.168.1.11,workstation-25,,,955,Normal login activity for user charlie.davis
+2026-02-20T05:28:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 171
+2026-02-20T14:42:39.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/386828,,,charlie.davis viewing account details rapidly
+2026-02-21T06:58:13.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 89
+2026-02-02T14:38:16.094445,SIEM,MEDIUM,query_db,success,eve.martinez,10.0.0.6,,workstation-47,/database/credit_cards,,4922,Normal query_db activity for user eve.martinez
+2026-02-21T07:37:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_1.xlsx,40979385,,bob.smith copied file to removable media
+2026-02-22T03:34:16.094445,SIEM,HIGH,failed_login,failure,admin,45.33.32.156,,auth-server-01,,,,Failed password attempt 3 for admin from 45.33.32.156
+2026-02-05T14:53:11.094445,application,LOW,file_access,success,alice.johnson,10.0.0.6,192.168.1.12,workstation-50,/home/finance/sensitive_data.csv,1116,548,Normal file_access activity for user alice.johnson
+2026-02-18T01:00:06.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 23000
+2026-02-18T00:59:56.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 22000
+2026-01-29T17:59:55.094445,application,LOW,logout,success,david.wilson,192.168.1.11,192.168.1.11,workstation-24,,,3770,Normal logout activity for user david.wilson
+2026-02-20T05:26:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 145
+2026-02-06T14:58:56.094445,EDR,MEDIUM,login,success,charlie.davis,10.0.1.11,10.0.0.6,workstation-09,,,622,Normal login activity for user charlie.davis
+2026-02-18T00:59:36.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 20000
+2026-01-28T12:36:42.094445,application,LOW,file_access,success,grace.taylor,192.168.1.12,10.0.1.10,workstation-25,/api/v1/customer_info,41536,1983,Normal file_access activity for user grace.taylor
+2026-02-21T07:00:33.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 117
+2026-02-13T12:52:38.094445,application,LOW,logout,success,bob.smith,10.0.0.5,192.168.1.10,workstation-22,,,4771,Normal logout activity for user bob.smith
+2026-02-11T09:26:23.094445,application,MEDIUM,login,success,frank.anderson,10.0.0.6,,workstation-33,,,1677,Normal login activity for user frank.anderson
+2026-02-20T05:27:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 157
+2026-02-18T00:59:06.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 17000
+2026-01-23T14:02:07.094445,EDR,MEDIUM,file_access,success,charlie.davis,192.168.1.21,192.168.1.21,workstation-27,/api/v1/transfer_funds,75898,311,Normal file_access activity for user charlie.davis
+2026-02-21T06:52:08.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_pii,,,Database query by bob.smith - record 16
+2026-02-19T11:19:33.094445,EDR,LOW,logout,success,grace.taylor,10.0.0.6,192.168.1.21,workstation-27,,,198,Normal logout activity for user grace.taylor
+2026-01-27T10:34:41.094445,application,LOW,logout,success,david.wilson,10.0.1.11,192.168.1.21,workstation-43,,,2697,Normal logout activity for user david.wilson
+2026-01-23T09:12:18.094445,EDR,LOW,report_generation,success,frank.anderson,10.0.0.5,192.168.1.21,workstation-18,,,1623,Normal report_generation activity for user frank.anderson
+2026-02-20T05:27:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 164
+2026-02-21T06:56:38.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 70
+2026-02-16T16:48:24.094445,SIEM,MEDIUM,file_access,success,bob.smith,10.0.0.6,192.168.1.10,workstation-40,/reports/audit_trail.xlsx,43847,4033,Normal file_access activity for user bob.smith
+2026-02-20T05:18:26.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 51
+2026-01-30T11:29:47.094445,application,LOW,login,success,alice.johnson,192.168.1.20,192.168.1.11,workstation-49,,,3542,Normal login activity for user alice.johnson
+2026-02-18T01:00:46.094445,database,HIGH,bulk_query,success,db_admin,,,,/database/customer_pii,,,SELECT * FROM customers LIMIT 1000 OFFSET 27000
+2026-02-11T17:16:08.094445,application,LOW,view_account,success,bob.smith,192.168.1.20,192.168.1.12,workstation-26,,,2777,Normal view_account activity for user bob.smith
+2026-02-21T07:55:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_10.xlsx,25726559,,bob.smith copied file to removable media
+2026-01-30T15:04:18.094445,EDR,MEDIUM,file_access,success,david.wilson,10.0.0.6,192.168.1.20,workstation-45,/api/v1/transfer_funds,84050,107,Normal file_access activity for user david.wilson
+2026-02-20T05:15:56.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 21
+2026-02-13T10:16:09.094445,EDR,LOW,query_db,success,bob.smith,10.0.1.11,10.0.1.10,workstation-08,/database/customer_accounts,,1975,Normal query_db activity for user bob.smith
+2026-02-20T05:19:16.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 61
+2026-02-21T06:51:18.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/customer_accounts,,,Database query by bob.smith - record 6
+2026-02-20T05:29:51.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 188
+2026-02-20T14:42:42.094445,application,MEDIUM,view_account,success,charlie.davis,91.193.180.140,,,/api/v1/account/765585,,,charlie.davis viewing account details rapidly
+2026-01-29T09:18:23.094445,EDR,LOW,logout,success,grace.taylor,10.0.1.10,,workstation-13,,,4368,Normal logout activity for user grace.taylor
+2026-02-20T17:42:01.094445,SIEM,LOW,view_account,success,alice.johnson,10.0.1.11,192.168.1.21,workstation-20,,,4669,Normal view_account activity for user alice.johnson
+2026-01-30T12:14:31.094445,SIEM,MEDIUM,login,success,charlie.davis,10.0.0.6,192.168.1.11,workstation-10,,,501,Normal login activity for user charlie.davis
+2026-01-26T12:27:42.094445,SIEM,MEDIUM,file_access,success,bob.smith,192.168.1.12,10.0.1.10,workstation-44,/reports/audit_trail.xlsx,43631,943,Normal file_access activity for user bob.smith
+2026-02-21T07:45:48.094445,EDR,HIGH,file_access,success,bob.smith,,,,/reports/sensitive_export_5.xlsx,33794033,,bob.smith copied file to removable media
+2026-02-13T15:59:12.094445,application,LOW,view_account,success,grace.taylor,192.168.1.10,10.0.0.5,workstation-50,,,1541,Normal view_account activity for user grace.taylor
+2026-02-04T17:25:25.094445,SIEM,LOW,file_access,success,david.wilson,10.0.1.11,,workstation-06,/admin/security_settings,97543,1794,Normal file_access activity for user david.wilson
+2026-02-06T16:08:14.094445,EDR,LOW,logout,success,charlie.davis,192.168.1.21,192.168.1.20,workstation-28,,,3725,Normal logout activity for user charlie.davis
+2026-02-13T16:40:48.094445,SIEM,MEDIUM,login,success,bob.smith,192.168.1.21,192.168.1.20,workstation-45,,,3824,Normal login activity for user bob.smith
+2026-02-20T05:26:41.094445,database,MEDIUM,query_db,success,bob.smith,,,,/database/transactions,,,Database query by bob.smith - record 150
+2026-02-18T09:58:28.094445,SIEM,LOW,view_account,success,alice.johnson,192.168.1.11,192.168.1.21,workstation-47,,,4607,Normal view_account activity for user alice.johnson
