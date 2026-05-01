@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { getEvents, getStats, runDetection, searchEvents } from '@/api/client';
+import { getEvents, getStats, runDetection, searchEvents, naturalLanguageQuery } from '@/api/client';
 import { mapBackendEventToIncident } from '@/lib/mapBackendEvent';
 import { IncidentCard } from '@/components/shared/IncidentCard';
 import { SeverityBadge } from '@/components/shared/SeverityBadge';
@@ -9,7 +9,7 @@ import type { Incident, Severity } from '@/types';
 import {
   Search, SlidersHorizontal, ChevronLeft, ChevronRight,
   ChevronDown, X, RefreshCw, Zap, ArrowUpDown, ArrowUp, ArrowDown,
-  LayoutList, LayoutGrid,
+  LayoutList, LayoutGrid, Sparkles,
 } from 'lucide-react';
 
 const PAGE_SIZE = 10;
@@ -65,6 +65,9 @@ export default function Incidents() {
   // Filter state
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [nlQuery, setNlQuery] = useState('');
+  const [nlLoading, setNlLoading] = useState(false);
+  const [nlExplanation, setNlExplanation] = useState('');
   const [severityFilter, setSeverityFilter] = useState<Severity | ''>('');
   const [actionFilter, setActionFilter] = useState('');
   const [userFilter, setUserFilter] = useState('');
@@ -157,6 +160,24 @@ export default function Incidents() {
   const clearFilters = () => {
     setSearch(''); setSeverityFilter(''); setActionFilter('');
     setUserFilter(''); setStartDate(''); setEndDate('');
+    setNlExplanation('');
+  };
+
+  const handleNlQuery = async () => {
+    if (!nlQuery.trim()) return;
+    setNlLoading(true);
+    try {
+      const result = await naturalLanguageQuery(nlQuery.trim(), 500);
+      setAllEvents(result.events.map(e => mapBackendEventToIncident(e)));
+      setTotalCount(result.count);
+      setNlExplanation(result.explanation);
+      setPage(0);
+      toast.success(`Found ${result.count} events · ${result.method}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'NL query failed');
+    } finally {
+      setNlLoading(false);
+    }
   };
 
   const hasActiveFilters = !!(search || severityFilter || actionFilter || userFilter || startDate || endDate);
@@ -215,6 +236,35 @@ export default function Incidents() {
             {detecting ? 'Running…' : 'Run Detection'}
           </button>
         </div>
+      </div>
+
+      {/* NL Query bar — Upgrade 14 */}
+      <div className="cyber-card p-4 border-primary/20">
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles className="h-4 w-4 text-primary" />
+          <span className="text-xs font-bold text-primary uppercase tracking-widest">AI Query</span>
+          <span className="text-xs text-muted-foreground">Ask in plain English</span>
+        </div>
+        <div className="flex gap-3">
+          <input value={nlQuery} onChange={e => setNlQuery(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleNlQuery()}
+            placeholder='e.g. "failed logins from Russia last 7 days" or "critical events by admin this week"'
+            className={`${inputCls} flex-1`} />
+          <button onClick={handleNlQuery} disabled={!nlQuery.trim() || nlLoading}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/15 text-primary text-sm font-medium hover:bg-primary/25 border border-primary/20 transition-colors disabled:opacity-50 flex-shrink-0">
+            {nlLoading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {nlLoading ? 'Querying…' : 'Ask'}
+          </button>
+        </div>
+        {nlExplanation && (
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-xs text-severity-low font-mono">✓ {nlExplanation}</span>
+            <button onClick={() => { setNlExplanation(''); setNlQuery(''); fetchEvents(); }}
+              className="text-xs text-muted-foreground hover:text-foreground ml-auto">
+              Clear
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Search + Filter bar */}

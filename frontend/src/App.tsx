@@ -13,6 +13,11 @@ import Analytics from "./pages/Analytics";
 import Baselines from "./pages/Baselines";
 import SettingsPage from "./pages/Settings";
 import CorrelatedIncidents from "./pages/CorrelatedIncidents";
+import SocChat from "./pages/SocChat";
+import AttackGraph from "./pages/AttackGraph";
+import MitreHeatmap from "./pages/MitreHeatmap";
+import DeceptionManager from "./pages/DeceptionManager";
+import TriageQueue from "./pages/TriageQueue";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +37,12 @@ const App = () => (
                 <Route path="/incidents" element={<Incidents />} />
                 <Route path="/incidents/:id" element={<IncidentDetail />} />
                 <Route path="/correlated" element={<CorrelatedIncidents />} />
+                <Route path="/chat" element={<SocChat />} />
+                <Route path="/graph" element={<AttackGraph />} />
+                <Route path="/graph/:id" element={<AttackGraph />} />
+                <Route path="/triage" element={<TriageQueue />} />
+                <Route path="/mitre" element={<MitreHeatmap />} />
+                <Route path="/deception" element={<DeceptionManager />} />
                 <Route path="/playbooks" element={<PlaybookViewer />} />
                 <Route path="/playbooks/:id" element={<PlaybookViewer />} />
                 <Route path="/analytics" element={<Analytics />} />

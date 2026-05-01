@@ -64,6 +64,17 @@ INCIDENTS_MAPPING = {
             "mitre_techniques":  {"type": "keyword"},
             "created_at":        {"type": "date"},
             "status":            {"type": "keyword"},
+            # ── Upgrade 5: Triage fields ──────────────────────────────────────
+            "triage_queue":      {"type": "keyword"},   # senior / mid / junior / suppressed
+            "triage_reason":     {"type": "text"},
+            "assigned_to":       {"type": "keyword"},
+            "sla_deadline":      {"type": "date"},
+            "sla_breached":      {"type": "boolean"},
+            "resolved_at":       {"type": "date"},
+            "mttr_minutes":      {"type": "float"},     # mean time to resolve
+            "acknowledged_at":   {"type": "date"},
+            "acknowledged_by":   {"type": "keyword"},
+            "priority_score":    {"type": "float"},     # computed routing score
         }
     }
 }
@@ -401,3 +412,297 @@ class CorrelationEngine:
             }
         except Exception:
             return {"total": 0}
+
+
+# ===========================================================================
+# Upgrade 5 — Smart Triage Engine
+# ===========================================================================
+
+# SLA deadlines by queue (hours from incident creation)
+SLA_HOURS = {
+    "senior":     1,    # CRITICAL/EXFIL — 1 hour
+    "mid":        4,    # HIGH — 4 hours
+    "junior":     24,   # MEDIUM — 24 hours
+    "suppressed": 168,  # LOW — weekly digest
+}
+
+# Analyst pool (in production, load from a users store)
+DEFAULT_ANALYSTS = {
+    "senior": ["senior-analyst-1", "senior-analyst-2"],
+    "mid":    ["mid-analyst-1",    "mid-analyst-2"],
+    "junior": ["junior-analyst-1", "junior-analyst-2"],
+}
+
+
+class TriageEngine:
+    """
+    Routes incidents to the right analyst queue based on severity,
+    kill-chain stage, fidelity, and context signals.
+
+    Queues:
+      senior    — CRITICAL or EXFIL reached, fidelity ≥ 75
+      mid       — HIGH severity, new user/IP, fidelity 50-75
+      junior    — MEDIUM severity, known pattern, fidelity 25-50
+      suppressed— LOW severity, fidelity < 25 → weekly digest only
+    """
+
+    def __init__(self, es_client):
+        self.es    = es_client.es
+        self.index = INCIDENTS_INDEX
+
+    # ── Routing logic ─────────────────────────────────────────────────────────
+
+    def route(self, incident: Dict) -> Dict:
+        """
+        Compute triage routing for an incident.
+        Returns dict with: triage_queue, triage_reason, priority_score,
+                           sla_deadline, assigned_to
+        """
+        severity    = incident.get("severity", "LOW")
+        stage       = incident.get("kill_chain_stage", "RECON")
+        fidelity    = float(incident.get("fidelity_score", 0))
+        kill_chain  = incident.get("kill_chain_path", [])
+        event_count = int(incident.get("event_count", 1))
+        users       = incident.get("affected_users", [])
+        created_at  = incident.get("created_at", datetime.now(timezone.utc).isoformat())
+
+        # ── Priority score (0-100) ────────────────────────────────────────────
+        priority = 0.0
+        priority += fidelity * 0.40                          # fidelity weight
+        priority += {"CRITICAL": 40, "HIGH": 25, "MEDIUM": 10, "LOW": 0}.get(severity, 0)
+        priority += {"EXFIL": 20, "LATERAL": 15, "EXPLOIT": 10, "RECON": 5}.get(stage, 0)
+        priority += min(event_count * 0.5, 10)               # more events = higher priority
+        priority += len(users) * 2                           # cross-user = higher priority
+        priority = min(round(priority, 1), 100.0)
+
+        # ── Queue routing rules ───────────────────────────────────────────────
+        reasons = []
+
+        if severity == "CRITICAL" or stage == "EXFIL" or fidelity >= 75:
+            queue = "senior"
+            if severity == "CRITICAL": reasons.append("CRITICAL severity")
+            if stage == "EXFIL":       reasons.append("exfiltration stage reached")
+            if fidelity >= 75:         reasons.append(f"high fidelity ({fidelity:.0f}/100)")
+
+        elif severity == "HIGH" or (len(kill_chain) >= 2 and fidelity >= 50):
+            queue = "mid"
+            if severity == "HIGH":     reasons.append("HIGH severity")
+            if len(kill_chain) >= 2:   reasons.append(f"kill-chain progression ({' → '.join(kill_chain)})")
+            if len(users) > 1:         reasons.append(f"{len(users)} users affected")
+
+        elif severity == "MEDIUM" or fidelity >= 25:
+            queue = "junior"
+            if severity == "MEDIUM":   reasons.append("MEDIUM severity")
+            reasons.append("known attack pattern")
+
+        else:
+            queue = "suppressed"
+            reasons.append(f"low fidelity ({fidelity:.0f}/100) — auto-suppressed")
+
+        # ── SLA deadline ──────────────────────────────────────────────────────
+        try:
+            created_dt = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        except Exception:
+            created_dt = datetime.now(timezone.utc)
+
+        sla_hours    = SLA_HOURS.get(queue, 24)
+        sla_deadline = (created_dt + timedelta(hours=sla_hours)).isoformat()
+
+        return {
+            "triage_queue":   queue,
+            "triage_reason":  "; ".join(reasons),
+            "priority_score": priority,
+            "sla_deadline":   sla_deadline,
+            "sla_breached":   False,
+            "assigned_to":    None,
+            "resolved_at":    None,
+            "mttr_minutes":   None,
+        }
+
+    def triage_incident(self, incident: Dict) -> Dict:
+        """Apply triage routing to an incident and return the enriched dict."""
+        triage = self.route(incident)
+        return {**incident, **triage}
+
+    def triage_all(self, incidents: List[Dict]) -> List[Dict]:
+        """Triage a list of incidents."""
+        return [self.triage_incident(inc) for inc in incidents]
+
+    # ── SLA breach check ──────────────────────────────────────────────────────
+
+    def check_sla_breaches(self) -> int:
+        """
+        Scan all open incidents and mark SLA breaches.
+        Returns count of newly breached incidents.
+        """
+        now = datetime.now(timezone.utc)
+        try:
+            result = self.es.search(
+                index=self.index,
+                body={
+                    "query": {
+                        "bool": {
+                            "must": [
+                                {"terms": {"status": ["open", "investigating"]}},
+                                {"term":  {"sla_breached": False}},
+                                {"range": {"sla_deadline": {"lt": now.isoformat()}}}
+                            ]
+                        }
+                    },
+                    "size": 500,
+                }
+            )
+            breached = [h["_source"] for h in result["hits"]["hits"]]
+            for inc in breached:
+                self.es.update(
+                    index=self.index,
+                    id=inc["incident_id"],
+                    body={"doc": {"sla_breached": True}}
+                )
+            if breached:
+                logger.warning(f"Triage: {len(breached)} SLA breaches marked")
+            return len(breached)
+        except Exception as e:
+            logger.error(f"SLA check error: {e}")
+            return 0
+
+    # ── Assignment ────────────────────────────────────────────────────────────
+
+    def assign(self, incident_id: str, analyst: str) -> bool:
+        """Assign an incident to an analyst."""
+        try:
+            self.es.update(
+                index=self.index,
+                id=incident_id,
+                body={"doc": {
+                    "assigned_to":     analyst,
+                    "acknowledged_at": datetime.now(timezone.utc).isoformat(),
+                    "acknowledged_by": analyst,
+                    "status":          "investigating",
+                }}
+            )
+            return True
+        except Exception as e:
+            logger.error(f"Assign error: {e}")
+            return False
+
+    def resolve(self, incident_id: str, analyst: str) -> Dict:
+        """Mark incident as resolved and compute MTTR."""
+        try:
+            inc = self.es.get(index=self.index, id=incident_id)["_source"]
+            created_at  = inc.get("created_at", datetime.now(timezone.utc).isoformat())
+            resolved_at = datetime.now(timezone.utc)
+
+            try:
+                created_dt = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                mttr = (resolved_at - created_dt).total_seconds() / 60
+            except Exception:
+                mttr = None
+
+            self.es.update(
+                index=self.index,
+                id=incident_id,
+                body={"doc": {
+                    "status":      "resolved",
+                    "resolved_at": resolved_at.isoformat(),
+                    "mttr_minutes":round(mttr, 1) if mttr else None,
+                    "assigned_to": analyst,
+                }}
+            )
+            return {"resolved": True, "mttr_minutes": mttr}
+        except Exception as e:
+            logger.error(f"Resolve error: {e}")
+            return {"resolved": False}
+
+    # ── Queue stats ───────────────────────────────────────────────────────────
+
+    def get_queue_stats(self) -> Dict:
+        """Return counts per queue, SLA breach count, and MTTR stats."""
+        try:
+            result = self.es.search(
+                index=self.index,
+                body={
+                    "size": 0,
+                    "aggs": {
+                        "by_queue":    {"terms": {"field": "triage_queue", "size": 10}},
+                        "by_analyst":  {"terms": {"field": "assigned_to",  "size": 20}},
+                        "sla_breached":{"filter": {"term": {"sla_breached": True}}},
+                        "unassigned":  {"filter": {"bool": {"must_not": [{"exists": {"field": "assigned_to"}}]}}},
+                        "avg_mttr":    {"avg":    {"field": "mttr_minutes"}},
+                        "by_status":   {"terms":  {"field": "status", "size": 6}},
+                    }
+                }
+            )
+            aggs = result["aggregations"]
+            return {
+                "total":        result["hits"]["total"]["value"],
+                "by_queue":     {b["key"]: b["doc_count"] for b in aggs["by_queue"]["buckets"]},
+                "by_analyst":   {b["key"]: b["doc_count"] for b in aggs["by_analyst"]["buckets"]},
+                "sla_breached": aggs["sla_breached"]["doc_count"],
+                "unassigned":   aggs["unassigned"]["doc_count"],
+                "avg_mttr_minutes": round(aggs["avg_mttr"]["value"] or 0, 1),
+                "by_status":    {b["key"]: b["doc_count"] for b in aggs["by_status"]["buckets"]},
+            }
+        except Exception:
+            return {"total": 0, "by_queue": {}, "sla_breached": 0}
+
+    def get_queue(
+        self,
+        queue: str,
+        status: Optional[str] = None,
+        assigned_to: Optional[str] = None,
+        limit: int = 100,
+    ) -> List[Dict]:
+        """Get incidents for a specific queue."""
+        must = [{"term": {"triage_queue": queue}}]
+        if status:
+            must.append({"term": {"status": status}})
+        if assigned_to:
+            must.append({"term": {"assigned_to": assigned_to}})
+
+        try:
+            result = self.es.search(
+                index=self.index,
+                body={
+                    "query": {"bool": {"must": must}},
+                    "sort":  [{"priority_score": "desc"}, {"sla_deadline": "asc"}],
+                    "size":  limit,
+                }
+            )
+            return [h["_source"] for h in result["hits"]["hits"]]
+        except Exception:
+            return []
+
+    def get_analyst_workload(self) -> List[Dict]:
+        """Return per-analyst incident counts and avg MTTR."""
+        try:
+            result = self.es.search(
+                index=self.index,
+                body={
+                    "size": 0,
+                    "aggs": {
+                        "analysts": {
+                            "terms": {"field": "assigned_to", "size": 50},
+                            "aggs": {
+                                "open":     {"filter": {"terms": {"status": ["open", "investigating"]}}},
+                                "resolved": {"filter": {"term":  {"status": "resolved"}}},
+                                "breached": {"filter": {"term":  {"sla_breached": True}}},
+                                "avg_mttr": {"avg":    {"field": "mttr_minutes"}},
+                            }
+                        }
+                    }
+                }
+            )
+            workload = []
+            for b in result["aggregations"]["analysts"]["buckets"]:
+                workload.append({
+                    "analyst":      b["key"],
+                    "open":         b["open"]["doc_count"],
+                    "resolved":     b["resolved"]["doc_count"],
+                    "sla_breached": b["breached"]["doc_count"],
+                    "avg_mttr":     round(b["avg_mttr"]["value"] or 0, 1),
+                    "total":        b["doc_count"],
+                })
+            return sorted(workload, key=lambda x: -x["open"])
+        except Exception:
+            return []

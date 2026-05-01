@@ -119,19 +119,146 @@ except ImportError as e:
 # Initialize playbook generator (after detector)
 playbook_gen = None
 try:
-    playbook_gen = PlaybookGenerator()
+    playbook_gen = PlaybookGenerator(es_client=es_client)
     logger.info("Playbook generator loaded successfully")
 except Exception as e:
     logger.warning(f"Playbook generator not available: {e}")
 
 # Initialize correlation engine
 correlation_engine = None
+triage_engine = None
 try:
-    from app.correlation_engine import CorrelationEngine
+    from app.correlation_engine import CorrelationEngine, TriageEngine
     correlation_engine = CorrelationEngine(es_client)
-    logger.info("Correlation engine loaded successfully")
+    triage_engine      = TriageEngine(es_client)
+    logger.info("Correlation + Triage engines loaded successfully")
 except Exception as e:
     logger.warning(f"Correlation engine not available: {e}")
+
+# Initialize SOC assistant
+soc_assistant = None
+try:
+    from app.soc_assistant import SOCAssistant
+    soc_assistant = SOCAssistant(es_client)
+    logger.info("SOC assistant loaded successfully")
+except Exception as e:
+    logger.warning(f"SOC assistant not available: {e}")
+
+# Initialize Peer Group UEBA
+peer_group_ueba = None
+try:
+    from app.ueba_engine import PeerGroupUEBA
+    if 'ueba_engine' in dir():
+        peer_group_ueba = PeerGroupUEBA(es_client, ueba_engine)
+        logger.info("Peer Group UEBA loaded successfully")
+except Exception as e:
+    logger.warning(f"Peer Group UEBA not available: {e}")
+
+# Initialize Entity Resolution Engine
+entity_engine = None
+try:
+    from app.entity_resolution import EntityResolutionEngine
+    entity_engine = EntityResolutionEngine(es_client)
+    logger.info("Entity Resolution Engine loaded successfully")
+except Exception as e:
+    logger.warning(f"Entity Resolution Engine not available: {e}")
+
+# Initialize Causal AI Engine
+causal_engine_ai = None
+try:
+    from app.causal_engine import CausalEngine
+    causal_engine_ai = CausalEngine()
+    logger.info(f"Causal AI Engine loaded (networkx: {causal_engine_ai._dag is not None})")
+except Exception as e:
+    logger.warning(f"Causal AI Engine not available: {e}")
+
+# Initialize Deception Engine
+deception_engine = None
+try:
+    from app.deception import DeceptionEngine
+    deception_engine = DeceptionEngine(es_client)
+    logger.info("Deception Engine loaded successfully")
+except Exception as e:
+    logger.warning(f"Deception Engine not available: {e}")
+
+# Initialize NL Query Engine
+nl_query_engine = None
+try:
+    from app.nl_query import NLQueryEngine
+    nl_query_engine = NLQueryEngine()
+    logger.info("NL Query Engine loaded successfully")
+except Exception as e:
+    logger.warning(f"NL Query Engine not available: {e}")
+
+# Initialize Report Generator
+report_generator = None
+try:
+    from app.report_generator import IncidentReportGenerator
+    report_generator = IncidentReportGenerator()
+    logger.info("Report Generator loaded successfully")
+except Exception as e:
+    logger.warning(f"Report Generator not available: {e}")
+
+# Initialize Feedback Engine
+feedback_engine = None
+try:
+    from app.feedback_engine import FeedbackEngine
+    feedback_engine = FeedbackEngine(es_client, detector)
+    logger.info("Feedback Engine loaded successfully")
+except Exception as e:
+    logger.warning(f"Feedback Engine not available: {e}")
+
+# Initialize Simulation Engine
+simulation_engine = None
+try:
+    from app.simulation_engine import SimulationEngine
+    simulation_engine = SimulationEngine(es_client)
+    logger.info("Simulation Engine loaded successfully")
+except Exception as e:
+    logger.warning(f"Simulation Engine not available: {e}")
+
+# Initialize Threat Attribution Engine
+attribution_engine = None
+try:
+    from app.threat_attribution import ThreatAttributionEngine
+    attribution_engine = ThreatAttributionEngine()
+    logger.info("Threat Attribution Engine loaded successfully")
+except Exception as e:
+    logger.warning(f"Threat Attribution Engine not available: {e}")
+
+# Initialize SLA Predictor
+sla_predictor = None
+try:
+    from app.sla_predictor import SLAPredictor
+    sla_predictor = SLAPredictor(es_client)
+    logger.info("SLA Predictor loaded successfully")
+except Exception as e:
+    logger.warning(f"SLA Predictor not available: {e}")
+
+# Initialize Red Team Agent
+red_team_agent = None
+try:
+    from app.red_team_agent import RedTeamAgent
+    red_team_agent = RedTeamAgent(es_client, detector)
+    logger.info("Red Team Agent loaded successfully")
+except Exception as e:
+    logger.warning(f"Red Team Agent not available: {e}")
+
+# Initialize Response Agent (Autonomous Response with HITL)
+response_agent = None
+try:
+    from app.response_agent import ResponseAgent
+    from app.integrations import IntegrationManager
+    
+    # Initialize integrations
+    integrations = IntegrationManager()
+    
+    # Default: dry_run=True, autonomous_enabled=False (safe defaults)
+    response_agent = ResponseAgent(es_client, dry_run=True, autonomous_enabled=False, integrations=integrations)
+    logger.info("Response Agent loaded successfully (dry-run mode, autonomous disabled)")
+    logger.info(f"Integrations status: {integrations.get_status()}")
+except Exception as e:
+    logger.warning(f"Response Agent not available: {e}")
 
 
 # ---------------------------------------------------------------------------
@@ -258,6 +385,14 @@ async def ingest_logs(file: UploadFile = File(...)):
                 event_dicts.append(event)
             else:
                 logger.warning(f"Unknown event type: {type(event)}")
+
+        # Apply entity resolution before indexing
+        if entity_engine:
+            event_dicts = entity_engine.enrich_events(event_dicts)
+
+        # Apply deception detection — honeypot events get CRITICAL override
+        if deception_engine:
+            event_dicts = deception_engine.enrich_events(event_dicts)
 
         indexed = es_client.bulk_index(event_dicts)
 
@@ -1001,6 +1136,8 @@ async def run_detection(limit: int = Query(default=100, le=1000)):
         if correlation_engine:
             try:
                 incidents = correlation_engine.correlate(enriched, time_window_minutes=60)
+                if triage_engine:
+                    incidents = triage_engine.triage_all(incidents)
                 corr_count = correlation_engine.save_incidents(incidents)
             except Exception as ce:
                 logger.warning(f"Auto-correlation failed: {ce}")
@@ -1017,6 +1154,40 @@ async def run_detection(limit: int = Query(default=100, le=1000)):
         raise
     except Exception as e:
         logger.error(f"Detection error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/detect/explain/{event_id}", tags=["Detection"])
+async def explain_event(event_id: str):
+    """
+    Generate SHAP-based counterfactual explanation for a single event.
+
+    Returns why the event scored the way it did, which features drove the score,
+    and what would need to change to flip the verdict to SUPPRESS.
+
+    Example response:
+      "This failed_login by admin from 103.21.45.89 scored CRITICAL (fidelity: 82/100).
+       Key factors: IP never seen before (+28pts), outside business hours (+35pts),
+       high-risk action (+22pts).
+       Counterfactual: If IP were known and login occurred during business hours,
+       score would drop to 23 → SUPPRESS."
+    """
+    if not detector:
+        raise HTTPException(503, detail="Detection module not available")
+
+    event = es_client.get_event_by_id(event_id)
+    if not event:
+        raise HTTPException(404, detail=f"Event {event_id} not found")
+
+    # Event must have been scored — check for anomaly_score
+    if event.get('anomaly_score') is None:
+        raise HTTPException(400, detail="Event has not been scored yet. Run POST /detect/run first.")
+
+    try:
+        explanation = detector.explain_event(event)
+        return explanation
+    except Exception as e:
+        logger.error(f"Explain error: {e}")
         raise HTTPException(500, detail=str(e))
 
 
@@ -1089,6 +1260,95 @@ async def detection_stats():
 
 
 # ===========================================================================
+# TRIAGE QUEUE (Upgrade 5 — Cognitive Load Optimization)
+# ===========================================================================
+
+@app.get("/triage/stats", tags=["Triage"])
+async def get_triage_stats():
+    """Queue counts, SLA breach count, MTTR, analyst workload."""
+    if not triage_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    return triage_engine.get_queue_stats()
+
+
+@app.get("/triage/queue/{queue_name}", tags=["Triage"])
+async def get_triage_queue(
+    queue_name: str,
+    status: Optional[str] = None,
+    assigned_to: Optional[str] = None,
+    limit: int = Query(default=100, le=500),
+):
+    """
+    Get incidents for a specific queue.
+    queue_name: senior | mid | junior | suppressed
+    """
+    if not triage_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    valid = {"senior", "mid", "junior", "suppressed"}
+    if queue_name not in valid:
+        raise HTTPException(400, detail=f"Queue must be one of: {valid}")
+    incidents = triage_engine.get_queue(queue_name, status=status, assigned_to=assigned_to, limit=limit)
+    return {"queue": queue_name, "count": len(incidents), "incidents": incidents}
+
+
+@app.post("/triage/assign/{incident_id}", tags=["Triage"])
+async def assign_incident(
+    incident_id: str,
+    analyst: str = Query(..., description="Analyst username to assign"),
+):
+    """Assign an incident to an analyst and set status to investigating."""
+    if not triage_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    ok = triage_engine.assign(incident_id, analyst)
+    if not ok:
+        raise HTTPException(500, detail="Assignment failed")
+    return {"incident_id": incident_id, "assigned_to": analyst, "status": "investigating"}
+
+
+@app.post("/triage/resolve/{incident_id}", tags=["Triage"])
+async def resolve_incident(
+    incident_id: str,
+    analyst: str = Query(..., description="Analyst resolving the incident"),
+):
+    """Mark incident resolved and compute MTTR."""
+    if not triage_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    result = triage_engine.resolve(incident_id, analyst)
+    return result
+
+
+@app.post("/triage/check-sla", tags=["Triage"])
+async def check_sla_breaches():
+    """Scan all open incidents and mark SLA breaches. Run periodically."""
+    if not triage_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    breached = triage_engine.check_sla_breaches()
+    return {"sla_breaches_marked": breached}
+
+
+@app.get("/triage/workload", tags=["Triage"])
+async def get_analyst_workload():
+    """Per-analyst incident counts, SLA breaches, and avg MTTR."""
+    if not triage_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    return {"analysts": triage_engine.get_analyst_workload()}
+
+
+@app.post("/triage/retriage/{incident_id}", tags=["Triage"])
+async def retriage_incident(incident_id: str):
+    """Re-run triage routing for a single incident (e.g. after fidelity update)."""
+    if not triage_engine or not correlation_engine:
+        raise HTTPException(503, detail="Triage engine not available")
+    inc = correlation_engine.get_incident(incident_id)
+    if not inc:
+        raise HTTPException(404, detail=f"Incident {incident_id} not found")
+    triaged = triage_engine.triage_incident(inc)
+    correlation_engine.save_incidents([triaged])
+    return {"incident_id": incident_id, "triage_queue": triaged["triage_queue"],
+            "priority_score": triaged["priority_score"], "sla_deadline": triaged["sla_deadline"]}
+
+
+# ===========================================================================
 # CORRELATION ENGINE
 # ===========================================================================
 
@@ -1116,6 +1376,9 @@ async def run_correlation(
 
         saved = 0
         if save and incidents:
+            # Apply triage routing before saving
+            if triage_engine:
+                incidents = triage_engine.triage_all(incidents)
             saved = correlation_engine.save_incidents(incidents)
 
         # Summary by severity
@@ -1181,6 +1444,105 @@ async def get_correlated_incident(incident_id: str):
     return {**inc, "child_events": child_events}
 
 
+@app.get("/correlate/incidents/{incident_id}/graph", tags=["Correlation"])
+async def get_incident_graph(incident_id: str):
+    """
+    Return graph data for temporal attack graph visualization.
+    Nodes: users, IPs, hosts, actions.
+    Edges: events connecting them, ordered by timestamp.
+    """
+    if not correlation_engine:
+        raise HTTPException(503, detail="Correlation engine not available")
+    inc = correlation_engine.get_incident(incident_id)
+    if not inc:
+        raise HTTPException(404, detail=f"Incident {incident_id} not found")
+
+    child_events = []
+    for eid in inc.get("event_ids", [])[:100]:
+        ev = es_client.get_event_by_id(eid)
+        if ev:
+            child_events.append(ev)
+
+    # Sort by timestamp
+    child_events.sort(key=lambda e: str(e.get("timestamp", "")))
+
+    nodes = {}
+    edges = []
+
+    def add_node(node_id: str, node_type: str, label: str, data: dict):
+        if node_id not in nodes:
+            nodes[node_id] = {
+                "id":    node_id,
+                "type":  node_type,
+                "label": label,
+                "data":  data,
+            }
+
+    for i, ev in enumerate(child_events):
+        user    = ev.get("user", "unknown")
+        src_ip  = ev.get("source_ip", "unknown")
+        host    = ev.get("hostname", "")
+        action  = ev.get("action", "event")
+        ts      = ev.get("timestamp", "")
+        verdict = ev.get("verdict", "")
+        fidelity= ev.get("fidelity_score", 0)
+        mitre   = ev.get("mitre_technique", "")
+
+        # Add nodes
+        add_node(f"user:{user}", "user", user, {"type": "user", "event_count": 0})
+        add_node(f"ip:{src_ip}", "ip",   src_ip, {
+            "type":         "ip",
+            "is_malicious": ev.get("threat_is_malicious", False),
+            "threat_score": ev.get("threat_score", 0),
+            "country":      ev.get("threat_country", ""),
+        })
+        if host:
+            add_node(f"host:{host}", "host", host, {"type": "host"})
+
+        # Increment user event count
+        nodes[f"user:{user}"]["data"]["event_count"] = \
+            nodes[f"user:{user}"]["data"].get("event_count", 0) + 1
+
+        # Add edge: user → IP (the event)
+        edges.append({
+            "id":      f"e{i}",
+            "source":  f"user:{user}",
+            "target":  f"ip:{src_ip}",
+            "label":   action.replace("_", " "),
+            "data": {
+                "action":    action,
+                "timestamp": ts,
+                "verdict":   verdict,
+                "fidelity":  fidelity,
+                "mitre":     mitre,
+                "event_id":  ev.get("event_id", ""),
+                "index":     i,
+            }
+        })
+
+        # If host exists, add IP → host edge
+        if host:
+            edges.append({
+                "id":     f"e{i}h",
+                "source": f"ip:{src_ip}",
+                "target": f"host:{host}",
+                "label":  "",
+                "data":   {"action": action, "timestamp": ts},
+            })
+
+    return {
+        "incident_id": incident_id,
+        "title":       inc.get("title", ""),
+        "severity":    inc.get("severity", ""),
+        "nodes":       list(nodes.values()),
+        "edges":       edges,
+        "event_count": len(child_events),
+        "start_time":  inc.get("start_time"),
+        "end_time":    inc.get("end_time"),
+        "kill_chain_path": inc.get("kill_chain_path", []),
+    }
+
+
 @app.patch("/correlate/incidents/{incident_id}/status", tags=["Correlation"])
 async def update_correlated_incident_status(
     incident_id: str,
@@ -1211,12 +1573,16 @@ async def get_correlation_stats():
 # ===========================================================================
 
 @app.post("/playbook/generate", tags=["Playbook"])
-async def generate_playbook(incident_id: str = Query(...), limit: int = Query(default=10)):
-    """Generate NIST SP 800-61 incident response playbook for a given incident ID."""
+async def generate_playbook(incident_id: str = Query(...), limit: int = Query(default=25)):
+    """
+    Generate enhanced NIST SP 800-61 playbook with multi-stage generation.
+    Now includes: incident analysis, template matching, dynamic step enrichment, and validation.
+    """
     if not playbook_gen:
         raise HTTPException(503, detail="Playbook generator not available")
 
     try:
+        # Fetch primary event and correlated events
         events = es_client.search(
             query={
                 "bool": {
@@ -1231,22 +1597,88 @@ async def generate_playbook(incident_id: str = Query(...), limit: int = Query(de
         )
 
         if not events:
-            # last resort — grab any recent events to generate a contextual playbook
             events = es_client.get_recent_events(limit=limit)
 
         if not events:
             raise HTTPException(404, detail="No events found — ingest logs first")
 
+        # Get primary event
+        primary_event = max(events, key=lambda e: e.get('fidelity_score', 0))
+        
+        # Extract MITRE techniques
         mitre_techniques = list(set(
             [e.get("mitre_technique") for e in events if e.get("mitre_technique")]
         ))
         avg_fidelity = sum(e.get("fidelity_score", 0) for e in events) / len(events)
-
+        
+        # Gather rich context from all engines
+        correlation_data = None
+        threat_intel_data = None
+        ueba_data = None
+        
+        # Get correlation data
+        user = primary_event.get('user')
+        ip = primary_event.get('source_ip')
+        if user or ip:
+            try:
+                query = {"bool": {"must": []}}
+                if user:
+                    query["bool"]["must"].append({"term": {"user": user}})
+                if ip:
+                    query["bool"]["must"].append({"term": {"source_ip": ip}})
+                correlated_events = es_client.search(query, limit=50)
+                correlation_data = {
+                    'total_events': len(correlated_events),
+                    'incidents': [{'events': correlated_events}]
+                }
+            except Exception as e:
+                logger.debug(f"Correlation fetch failed: {e}")
+        
+        # Get threat intel for primary IP
+        if primary_event.get('source_ip'):
+            threat_intel_data = {
+                'threat_score': primary_event.get('threat_score', 0),
+                'country': primary_event.get('threat_country', 'unknown'),
+                'isp': primary_event.get('threat_isp', 'unknown'),
+                'reports': primary_event.get('threat_reports', 0)
+            }
+        
+        # Get UEBA baseline for user (simplified - just use event data)
+        if primary_event.get('user') and primary_event.get('user') != 'unknown':
+            ueba_data = {
+                'overall_deviation_score': primary_event.get('ueba_score', 0),
+                'typical_hours': '09:00-17:00',
+                'top_actions': [{'action': primary_event.get('action', 'unknown'), 'count': 1}]
+            }
+            
+            # Try to get peer group deviation if available
+            if peer_group_ueba:
+                try:
+                    peer_deviation = peer_group_ueba.score_peer_deviation(primary_event['user'])
+                    ueba_data['peer_deviation_score'] = peer_deviation.get('peer_deviation_score', 0)
+                    ueba_data['cluster_label'] = peer_deviation.get('cluster_label', 'unknown')
+                    ueba_data['peer_count'] = peer_deviation.get('peer_count', 0)
+                    ueba_data['peer_deviations'] = peer_deviation.get('deviations', [])[:3]  # top 3
+                except Exception as e:
+                    logger.debug(f"Peer deviation fetch failed: {e}")
+        
+        # Analyst context (tools available, environment)
+        analyst_context = {
+            'tools': ['iptables', 'tcpdump', 'grep', 'netstat', 'ss', 'journalctl'],
+            'environment': 'linux',
+            'steps_completed': []  # Could be passed from frontend
+        }
+        
+        # Generate enhanced playbook with all context
         playbook = playbook_gen.generate_playbook(
             incident_id=incident_id,
             events=events,
             fidelity_score=avg_fidelity,
-            mitre_techniques=mitre_techniques
+            mitre_techniques=mitre_techniques,
+            correlation_data=correlation_data,
+            threat_intel=threat_intel_data,
+            ueba_data=ueba_data,
+            analyst_context=analyst_context
         )
 
         return playbook
@@ -1255,6 +1687,129 @@ async def generate_playbook(incident_id: str = Query(...), limit: int = Query(de
         raise
     except Exception as e:
         logger.error(f"Playbook generation error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/playbook/regenerate-phase", tags=["Playbook"])
+async def regenerate_playbook_phase(
+    incident_id: str = Query(...),
+    phase_number: int = Query(..., ge=1, le=5),
+    completed_steps: List[str] = Query(default=[]),
+    include_new_events: bool = Query(default=True)
+):
+    """
+    ENHANCEMENT 4: Adaptive playbook regeneration.
+    Regenerate a specific phase based on completed steps and new intelligence.
+    """
+    if not playbook_gen:
+        raise HTTPException(503, detail="Playbook generator not available")
+    
+    try:
+        # Fetch original context
+        events = es_client.search(
+            query={"match": {"event_id": incident_id}},
+            limit=25
+        )
+        
+        if not events:
+            raise HTTPException(404, detail="Incident not found")
+        
+        primary_event = max(events, key=lambda e: e.get('fidelity_score', 0))
+        
+        # Get new events if requested (events that arrived after playbook generation)
+        new_events = []
+        if include_new_events:
+            # Fetch events from last 30 minutes for this user/IP
+            recent_time = (datetime.now() - timedelta(minutes=30)).isoformat()
+            new_events = es_client.search(
+                query={
+                    "bool": {
+                        "must": [
+                            {"range": {"timestamp": {"gte": recent_time}}},
+                            {"bool": {
+                                "should": [
+                                    {"term": {"user": primary_event.get('user')}},
+                                    {"term": {"source_ip": primary_event.get('source_ip')}}
+                                ]
+                            }}
+                        ]
+                    }
+                },
+                limit=10
+            )
+        
+        # Build original context
+        original_context = {
+            'primary_action': primary_event.get('action', 'unknown'),
+            'affected_user': primary_event.get('user', 'unknown'),
+            'source_ip': primary_event.get('source_ip', 'unknown'),
+            'severity': playbook_gen._classify_severity(primary_event.get('fidelity_score', 0)),
+            'mitre_techniques': [primary_event.get('mitre_technique')] if primary_event.get('mitre_technique') else [],
+            'environment': 'linux',
+            'tools_available': ['iptables', 'tcpdump', 'grep', 'netstat']
+        }
+        
+        # Regenerate the phase
+        regenerated_phase = playbook_gen.regenerate_phase(
+            incident_id=incident_id,
+            phase_number=phase_number,
+            completed_steps=completed_steps,
+            new_events=new_events,
+            original_context=original_context
+        )
+        
+        return regenerated_phase
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Phase regeneration error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/playbook/save-template", tags=["Playbook"])
+async def save_playbook_template(
+    incident_id: str = Query(...),
+    resolution_time_minutes: int = Query(...),
+    steps_taken: str = Query(...),
+    what_worked: str = Query(...),
+    analyst_rating: int = Query(default=3, ge=1, le=5)
+):
+    """
+    ENHANCEMENT 2: Save a successful playbook as a template.
+    Call this when an incident is resolved to build the template library.
+    """
+    if not playbook_gen:
+        raise HTTPException(503, detail="Playbook generator not available")
+    
+    try:
+        # Fetch incident details
+        event = es_client.get_by_id(incident_id)
+        
+        if not event:
+            raise HTTPException(404, detail="Incident not found")
+        
+        playbook_gen.save_template(
+            incident_id=incident_id,
+            mitre_techniques=[event.get('mitre_technique')] if event.get('mitre_technique') else [],
+            severity=event.get('severity', 'MEDIUM'),
+            action=event.get('action', 'unknown'),
+            resolution_time_minutes=resolution_time_minutes,
+            steps_taken=steps_taken,
+            what_worked=what_worked,
+            analyst_rating=analyst_rating
+        )
+        
+        return {
+            "status": "success",
+            "message": "Template saved successfully",
+            "incident_id": incident_id
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Template save error: {e}")
         raise HTTPException(500, detail=str(e))
 
 
@@ -1320,6 +1875,69 @@ if __name__ == "__main__":
 
 
 # ===========================================================================
+# SOC ASSISTANT — Conversational AI
+# ===========================================================================
+
+@app.post("/chat", tags=["SOC Assistant"])
+async def chat(
+    question: str = Query(..., description="Natural language question"),
+    session_id: str = Query(default="default", description="Session ID for conversation history"),
+):
+    """
+    Conversational SOC assistant. Ask questions in natural language.
+    Streams the response token by token (Server-Sent Events).
+
+    Examples:
+      - "Is john.doe behaving normally this week?"
+      - "What's the top attack pattern today?"
+      - "Summarise the last 5 critical incidents"
+      - "Is 103.21.45.89 malicious?"
+      - "How many events in the last 24 hours?"
+      - "Any lateral movement this week?"
+      - "Compare this week vs last week"
+    """
+    if not soc_assistant:
+        raise HTTPException(503, detail="SOC assistant not available")
+
+    def generate():
+        for token in soc_assistant.stream_response(question):
+            yield token
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/plain",
+        headers={"X-Accel-Buffering": "no"},  # disable nginx buffering for streaming
+    )
+
+
+@app.delete("/chat/history", tags=["SOC Assistant"])
+async def clear_chat_history():
+    """Clear the SOC assistant conversation history."""
+    if soc_assistant:
+        soc_assistant.clear_history()
+    return {"cleared": True}
+
+
+@app.get("/chat/intents", tags=["SOC Assistant"])
+async def get_chat_intents():
+    """Return example questions the SOC assistant can answer."""
+    return {
+        "examples": [
+            "Is john.doe behaving normally this week?",
+            "What's the top attack pattern today?",
+            "Summarise the last 5 critical incidents",
+            "Is 103.21.45.89 malicious?",
+            "How many events in the last 24 hours?",
+            "Any lateral movement this week?",
+            "Compare this week vs last week",
+            "Which user has the highest UEBA score?",
+            "Show me all failed logins in the last 6 hours",
+            "What MITRE techniques were detected today?",
+        ]
+    }
+
+
+# ===========================================================================
 # UEBA MANAGEMENT  (persistent baselines)
 # ===========================================================================
 
@@ -1380,6 +1998,639 @@ async def rebuild_all_baselines(limit: int = Query(default=2000)):
     except Exception as e:
         logger.error(f"UEBA rebuild error: {e}")
         raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# PEER GROUP UEBA (Upgrade 6)
+# ===========================================================================
+
+@app.post("/ueba/cluster", tags=["UEBA"])
+async def cluster_users():
+    """Run k-means clustering on all user baselines to form peer groups."""
+    if not peer_group_ueba:
+        raise HTTPException(503, detail="Peer Group UEBA not available — need ≥5 users with baselines")
+    try:
+        clusters = peer_group_ueba.cluster_users()
+        return {
+            "status":   "clustered",
+            "clusters": len(clusters),
+            "groups":   [{"id": k, "label": v["cluster_label"], "members": v["members"]} for k, v in clusters.items()],
+        }
+    except Exception as e:
+        logger.error(f"Clustering error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/ueba/peer-deviation/{username}", tags=["UEBA"])
+async def get_peer_deviation(username: str):
+    """Score how much a user deviates from their peer group."""
+    if not peer_group_ueba:
+        raise HTTPException(503, detail="Peer Group UEBA not available")
+    result = peer_group_ueba.score_peer_deviation(username)
+    return {"user": username, **result}
+
+
+@app.get("/ueba/peer-outliers", tags=["UEBA"])
+async def get_peer_outliers(top_n: int = Query(default=20, le=100)):
+    """Return top-N users with highest peer group deviation scores."""
+    if not peer_group_ueba:
+        raise HTTPException(503, detail="Peer Group UEBA not available")
+    outliers = peer_group_ueba.get_all_peer_deviations(top_n=top_n)
+    return {"count": len(outliers), "outliers": outliers}
+
+
+# ===========================================================================
+# REGULATORY DETECTION (Upgrade 7)
+# ===========================================================================
+
+@app.get("/regulatory/detect/{event_id}", tags=["Regulatory"])
+async def detect_regulations_for_event(event_id: str):
+    """Detect applicable regulatory frameworks for a specific event."""
+    from app.playbook_generator import detect_jurisdiction
+    event = es_client.get_event_by_id(event_id)
+    if not event:
+        raise HTTPException(404, detail=f"Event {event_id} not found")
+    jurisdiction = detect_jurisdiction([event])
+    return {"event_id": event_id, **jurisdiction}
+
+
+@app.post("/regulatory/detect-batch", tags=["Regulatory"])
+async def detect_regulations_batch(limit: int = Query(default=100)):
+    """Detect regulatory exposure across recent events."""
+    from app.playbook_generator import detect_jurisdiction
+    events = es_client.get_recent_events(limit=limit)
+    if not events:
+        raise HTTPException(404, detail="No events found")
+    jurisdiction = detect_jurisdiction(events)
+    return {"events_analysed": len(events), **jurisdiction}
+
+
+# ===========================================================================
+# ENTITY RESOLUTION (Upgrade 8)
+# ===========================================================================
+
+@app.get("/entities/stats", tags=["Entity Resolution"])
+async def get_entity_stats():
+    """Return entity resolution statistics."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    return entity_engine.get_stats()
+
+
+@app.get("/entities/users", tags=["Entity Resolution"])
+async def list_entity_users(limit: int = Query(default=100, le=500)):
+    """List all canonical user entities."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    return {"users": entity_engine.list_users(limit=limit)}
+
+
+@app.get("/entities/assets", tags=["Entity Resolution"])
+async def list_entity_assets(limit: int = Query(default=100, le=500)):
+    """List all canonical asset entities (hosts, IPs, services)."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    return {"assets": entity_engine.list_assets(limit=limit)}
+
+
+@app.get("/entities/user/{canonical}", tags=["Entity Resolution"])
+async def get_entity_user(canonical: str):
+    """Get a canonical user entity with all known variants."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    entity = entity_engine.get_user_entity(canonical)
+    if not entity:
+        raise HTTPException(404, detail=f"User entity '{canonical}' not found")
+    return entity
+
+
+@app.post("/entities/user/alias", tags=["Entity Resolution"])
+async def register_user_alias(
+    canonical: str = Query(...),
+    variants:  str = Query(..., description="Comma-separated list of variant usernames"),
+    department:str = Query(default=""),
+    role:      str = Query(default=""),
+):
+    """Manually register known aliases for a user (e.g. john.doe, jdoe, CORP\\jdoe)."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    variant_list = [v.strip() for v in variants.split(",") if v.strip()]
+    entity_engine.register_user_alias(
+        canonical, variant_list,
+        metadata={"department": department, "role": role} if department or role else None
+    )
+    return {"canonical": canonical, "variants_registered": variant_list}
+
+
+@app.post("/entities/asset", tags=["Entity Resolution"])
+async def register_asset(
+    canonical:    str = Query(...),
+    ips:          str = Query(default="", description="Comma-separated IPs"),
+    hostnames:    str = Query(default="", description="Comma-separated hostnames"),
+    service_name: str = Query(default=""),
+    data_class:   str = Query(default="UNKNOWN"),
+    criticality:  str = Query(default="MEDIUM"),
+    owner:        str = Query(default=""),
+):
+    """Register a known asset with its IPs, hostnames, and metadata."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    ip_list   = [i.strip() for i in ips.split(",")       if i.strip()]
+    host_list = [h.strip() for h in hostnames.split(",") if h.strip()]
+    entity_engine.register_asset(
+        canonical, ip_list, host_list, service_name, data_class, criticality, owner
+    )
+    return {"canonical": canonical, "ips": ip_list, "hostnames": host_list}
+
+
+@app.post("/entities/resolve-batch", tags=["Entity Resolution"])
+async def resolve_batch(limit: int = Query(default=500)):
+    """Re-run entity resolution on recent events and update canonical fields."""
+    if not entity_engine:
+        raise HTTPException(503, detail="Entity Resolution Engine not available")
+    events = es_client.get_recent_events(limit=limit)
+    if not events:
+        raise HTTPException(404, detail="No events found")
+    enriched = entity_engine.enrich_events(events)
+    resolved_users  = sum(1 for e in enriched if e.get("user_resolved"))
+    resolved_hosts  = sum(1 for e in enriched if e.get("host_resolved"))
+    # Bulk update back to ES
+    from elasticsearch.helpers import bulk as es_bulk
+    actions = [
+        {"_op_type": "update", "_index": es_client.index_name,
+         "_id": e["event_id"],
+         "doc": {"canonical_user": e.get("canonical_user"), "canonical_host": e.get("canonical_host")}}
+        for e in enriched if e.get("event_id")
+    ]
+    if actions:
+        es_bulk(es_client.es, actions, raise_on_error=False)
+    return {
+        "events_processed": len(enriched),
+        "users_resolved":   resolved_users,
+        "hosts_resolved":   resolved_hosts,
+    }
+
+
+# ===========================================================================
+# CAUSAL AI (Upgrade 9)
+# ===========================================================================
+
+@app.get("/causal/analyze/{incident_id}", tags=["Causal AI"])
+async def analyze_incident_causality(incident_id: str):
+    """
+    Perform causal analysis on a correlated incident.
+    Returns root cause, causal chain, false positive risk, and natural language explanation.
+    """
+    if not causal_engine_ai:
+        raise HTTPException(503, detail="Causal AI Engine not available")
+    if not correlation_engine:
+        raise HTTPException(503, detail="Correlation engine not available")
+
+    inc = correlation_engine.get_incident(incident_id)
+    if not inc:
+        raise HTTPException(404, detail=f"Incident {incident_id} not found")
+
+    # Fetch child events
+    child_events = []
+    for eid in inc.get("event_ids", [])[:50]:
+        ev = es_client.get_event_by_id(eid)
+        if ev:
+            child_events.append(ev)
+
+    if not child_events:
+        raise HTTPException(404, detail="No child events found for this incident")
+
+    try:
+        result = causal_engine_ai.analyze_incident(child_events)
+        return {"incident_id": incident_id, **result}
+    except Exception as e:
+        logger.error(f"Causal analysis error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/causal/analyze-events", tags=["Causal AI"])
+async def analyze_events_causality(
+    user:       Optional[str] = Query(default=None),
+    source_ip:  Optional[str] = Query(default=None),
+    limit:      int           = Query(default=50, le=200),
+):
+    """Perform causal analysis on events for a specific user or IP."""
+    if not causal_engine_ai:
+        raise HTTPException(503, detail="Causal AI Engine not available")
+    if not user and not source_ip:
+        raise HTTPException(400, detail="Provide user or source_ip")
+
+    must = []
+    if user:      must.append({"term": {"user": user}})
+    if source_ip: must.append({"term": {"source_ip": source_ip}})
+
+    events = es_client.search({"bool": {"must": must}}, limit=limit)
+    if not events:
+        raise HTTPException(404, detail="No events found")
+
+    result = causal_engine_ai.analyze_incident(events)
+    return {"user": user, "source_ip": source_ip, "event_count": len(events), **result}
+
+
+@app.get("/causal/dag", tags=["Causal AI"])
+async def get_causal_dag():
+    """Return the causal DAG structure (nodes, edges, weights)."""
+    if not causal_engine_ai:
+        raise HTTPException(503, detail="Causal AI Engine not available")
+    return causal_engine_ai.get_dag_info()
+
+
+# ===========================================================================
+# MITRE ATT&CK HEATMAP (Upgrade 10)
+# ===========================================================================
+
+@app.get("/mitre/heatmap", tags=["MITRE"])
+async def get_mitre_heatmap():
+    """
+    Return technique counts and severity distribution for the MITRE heatmap.
+    Each technique gets: count, critical_count, high_count, avg_fidelity.
+    """
+    try:
+        result = es_client.es.search(
+            index=es_client.index_name,
+            body={
+                "size": 0,
+                "query": {
+                    "bool": {
+                        "must_not": [{"term": {"mitre_technique": "T0000"}}],
+                        "must":     [{"exists": {"field": "mitre_technique"}}]
+                    }
+                },
+                "aggs": {
+                    "by_technique": {
+                        "terms": {"field": "mitre_technique", "size": 200},
+                        "aggs": {
+                            "by_verdict":   {"terms": {"field": "verdict", "size": 6}},
+                            "avg_fidelity": {"avg":   {"field": "fidelity_score"}},
+                            "max_fidelity": {"max":   {"field": "fidelity_score"}},
+                            "by_tactic":    {"terms": {"field": "mitre_tactic", "size": 1}},
+                        }
+                    }
+                }
+            }
+        )
+
+        techniques = {}
+        for bucket in result["aggregations"]["by_technique"]["buckets"]:
+            tid = bucket["key"]
+            verdicts = {b["key"]: b["doc_count"] for b in bucket["by_verdict"]["buckets"]}
+            tactic_buckets = bucket["by_tactic"]["buckets"]
+            tactic = tactic_buckets[0]["key"] if tactic_buckets else "Unknown"
+
+            techniques[tid] = {
+                "technique_id":   tid,
+                "tactic":         tactic,
+                "count":          bucket["doc_count"],
+                "critical_count": verdicts.get("CRITICAL", 0),
+                "high_count":     verdicts.get("HIGH", 0),
+                "medium_count":   verdicts.get("MEDIUM", 0),
+                "avg_fidelity":   round(bucket["avg_fidelity"]["value"] or 0, 1),
+                "max_fidelity":   round(bucket["max_fidelity"]["value"] or 0, 1),
+            }
+
+        return {
+            "total_events_with_mitre": result["hits"]["total"]["value"],
+            "unique_techniques":       len(techniques),
+            "techniques":              techniques,
+        }
+    except Exception as e:
+        logger.error(f"MITRE heatmap error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/mitre/technique/{technique_id}/events", tags=["MITRE"])
+async def get_technique_events(
+    technique_id: str,
+    limit: int = Query(default=50, le=200),
+):
+    """Get events for a specific MITRE technique (drill-down from heatmap)."""
+    try:
+        events = es_client.search(
+            {"term": {"mitre_technique": technique_id}},
+            limit=limit
+        )
+        return {
+            "technique_id": technique_id,
+            "count":        len(events),
+            "events":       events,
+        }
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# DECEPTION TECHNOLOGY (Upgrade 13)
+# ===========================================================================
+
+@app.get("/deception/stats", tags=["Deception"])
+async def get_deception_stats():
+    """Return honeypot statistics."""
+    if not deception_engine:
+        raise HTTPException(503, detail="Deception Engine not available")
+    return deception_engine.get_stats()
+
+
+@app.get("/deception/honeypots", tags=["Deception"])
+async def list_honeypots(active_only: bool = Query(default=True)):
+    """List all honeypot assets."""
+    if not deception_engine:
+        raise HTTPException(503, detail="Deception Engine not available")
+    return {"honeypots": deception_engine.list_honeypots(active_only=active_only)}
+
+
+@app.post("/deception/honeypot", tags=["Deception"])
+async def add_honeypot(
+    asset_type:  str = Query(..., description="account|ip|file|hostname"),
+    asset_value: str = Query(..., description="The honeypot value to watch for"),
+    description: str = Query(default=""),
+):
+    """Add a new honeypot asset."""
+    if not deception_engine:
+        raise HTTPException(503, detail="Deception Engine not available")
+    valid_types = {"account", "ip", "file", "hostname"}
+    if asset_type not in valid_types:
+        raise HTTPException(400, detail=f"asset_type must be one of: {valid_types}")
+    doc = deception_engine.add_honeypot(asset_type, asset_value, description)
+    return doc
+
+
+@app.delete("/deception/honeypot/{asset_id}", tags=["Deception"])
+async def deactivate_honeypot(asset_id: str):
+    """Deactivate a honeypot asset."""
+    if not deception_engine:
+        raise HTTPException(503, detail="Deception Engine not available")
+    ok = deception_engine.deactivate_honeypot(asset_id)
+    if not ok:
+        raise HTTPException(404, detail=f"Honeypot {asset_id} not found")
+    return {"deactivated": True, "asset_id": asset_id}
+
+
+@app.post("/deception/webhook", tags=["Deception"])
+async def opencanary_webhook(payload: dict):
+    """
+    Receive OpenCanary webhook events and ingest them as honeypot events.
+    Configure OpenCanary to POST to: http://your-server:8000/deception/webhook
+    """
+    if not deception_engine:
+        raise HTTPException(503, detail="Deception Engine not available")
+    event = deception_engine.parse_opencanary_event(payload)
+    if not event:
+        raise HTTPException(400, detail="Could not parse OpenCanary payload")
+    indexed = es_client.bulk_index([event])
+    # Broadcast via WebSocket
+    await ws_manager.broadcast({"type": "honeypot_alert", "event": event})
+    return {"ingested": indexed, "event_id": event.get("event_id")}
+
+
+@app.get("/deception/events", tags=["Deception"])
+async def get_honeypot_events(limit: int = Query(default=100, le=500)):
+    """Get all honeypot trigger events."""
+    events = es_client.search({"term": {"is_honeypot": True}}, limit=limit)
+    return {"count": len(events), "events": events}
+
+
+# ===========================================================================
+# NATURAL LANGUAGE QUERY (Upgrade 14)
+# ===========================================================================
+
+@app.post("/nl/query", tags=["NL Query"])
+async def natural_language_query(
+    question: str = Query(..., description="Natural language question"),
+    limit:    int = Query(default=100, le=1000),
+):
+    """
+    Translate a natural language question to an ES query and execute it.
+
+    Examples:
+      "Show me all failed logins from Russia in the last 7 days"
+      "Critical events by john.doe this week"
+      "Malicious IPs with data export in the last 24 hours"
+      "T1110 brute force attempts"
+    """
+    if not nl_query_engine:
+        raise HTTPException(503, detail="NL Query Engine not available")
+    try:
+        translation = nl_query_engine.translate(question)
+        # Override limit if specified in question
+        effective_limit = min(translation.get("limit", limit), limit)
+        events = es_client.search(translation["query"], limit=effective_limit)
+        return {
+            "question":    question,
+            "explanation": translation["explanation"],
+            "method":      translation["method"],
+            "query":       translation["query"],
+            "count":       len(events),
+            "events":      events,
+        }
+    except Exception as e:
+        logger.error(f"NL query error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# PDF REPORT GENERATOR (Upgrade 15)
+# ===========================================================================
+
+@app.get("/report/{event_id}", tags=["Reports"])
+async def generate_incident_report(event_id: str):
+    """Generate a professional PDF incident report."""
+    if not report_generator:
+        raise HTTPException(503, detail="Report Generator not available — pip install reportlab")
+    event = es_client.get_event_by_id(event_id)
+    if not event:
+        raise HTTPException(404, detail=f"Event {event_id} not found")
+    correlation = None
+    if correlation_engine:
+        try:
+            incs = correlation_engine.get_incidents(limit=1)
+            for inc in incs:
+                if event_id in inc.get("event_ids", []):
+                    correlation = inc
+                    break
+        except Exception:
+            pass
+    explanation = None
+    if detector and event.get("anomaly_score") is not None:
+        try:
+            explanation = detector.explain_event(event)
+        except Exception:
+            pass
+    jurisdiction = None
+    try:
+        from app.playbook_generator import detect_jurisdiction
+        jurisdiction = detect_jurisdiction([event])
+    except Exception:
+        pass
+    try:
+        pdf_bytes = report_generator.generate(
+            event=event, correlation=correlation,
+            explanation=explanation, jurisdiction=jurisdiction,
+        )
+        filename = f"incident-report-{event_id[:16]}-{datetime.now().strftime('%Y%m%d')}.pdf"
+        return StreamingResponse(
+            iter([pdf_bytes]), media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as e:
+        logger.error(f"PDF generation error: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# ANALYST FEEDBACK LOOP (Upgrade A)
+# ===========================================================================
+
+@app.post("/feedback/{event_id}", tags=["Feedback"])
+async def submit_feedback(
+    event_id:      str,
+    feedback_type: str = Query(..., description="true_positive|false_positive|false_negative|uncertain"),
+    analyst:       str = Query(..., description="Analyst username"),
+    notes:         str = Query(default=""),
+):
+    """Submit analyst feedback for an event. Triggers model retraining when enough labels accumulate."""
+    if not feedback_engine:
+        raise HTTPException(503, detail="Feedback Engine not available")
+    event = es_client.get_event_by_id(event_id)
+    result = feedback_engine.submit_feedback(event_id, feedback_type, analyst, notes, event)
+    return result
+
+
+@app.get("/feedback/stats", tags=["Feedback"])
+async def get_feedback_stats():
+    """Return feedback statistics: TP/FP counts, FP rate, model training status."""
+    if not feedback_engine:
+        raise HTTPException(503, detail="Feedback Engine not available")
+    return feedback_engine.get_stats()
+
+
+@app.get("/feedback/{event_id}/history", tags=["Feedback"])
+async def get_feedback_history(event_id: str):
+    """Get all feedback submitted for a specific event."""
+    if not feedback_engine:
+        raise HTTPException(503, detail="Feedback Engine not available")
+    return {"event_id": event_id, "feedback": feedback_engine.get_feedback_history(event_id)}
+
+
+# ===========================================================================
+# ATTACK SIMULATION (Upgrade B)
+# ===========================================================================
+
+@app.post("/simulate/rule", tags=["Simulation"])
+async def simulate_rule(rule: dict):
+    """
+    Simulate a detection rule against historical data.
+    Returns precision, recall estimate, and DEPLOY/TUNE/REJECT recommendation.
+    """
+    if not simulation_engine:
+        raise HTTPException(503, detail="Simulation Engine not available")
+    try:
+        return simulation_engine.simulate_rule(rule)
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/simulate/threshold", tags=["Simulation"])
+async def simulate_threshold(
+    fidelity: float = Query(..., description="Fidelity threshold to test"),
+    days:     int   = Query(default=30),
+):
+    """Quick simulation: what if we alert on fidelity >= X?"""
+    if not simulation_engine:
+        raise HTTPException(503, detail="Simulation Engine not available")
+    return simulation_engine.simulate_threshold(fidelity, days)
+
+
+@app.get("/simulate/compare-thresholds", tags=["Simulation"])
+async def compare_thresholds(
+    thresholds: str = Query(default="25,40,60,75,85", description="Comma-separated fidelity thresholds"),
+    days:       int = Query(default=30),
+):
+    """Compare multiple fidelity thresholds to find the optimal one."""
+    if not simulation_engine:
+        raise HTTPException(503, detail="Simulation Engine not available")
+    t_list = [float(t.strip()) for t in thresholds.split(",") if t.strip()]
+    return {"comparisons": simulation_engine.compare_thresholds(t_list, days)}
+
+
+# ===========================================================================
+# THREAT ACTOR ATTRIBUTION (Upgrade C)
+# ===========================================================================
+
+@app.get("/attribution/{event_id}", tags=["Attribution"])
+async def attribute_event(event_id: str):
+    """Attribute an event to known threat actors based on TTP overlap."""
+    if not attribution_engine:
+        raise HTTPException(503, detail="Attribution Engine not available")
+    event = es_client.get_event_by_id(event_id)
+    if not event:
+        raise HTTPException(404, detail=f"Event {event_id} not found")
+    matches = attribution_engine.attribute_from_events([event])
+    return {"event_id": event_id, "matches": matches}
+
+
+@app.post("/attribution/incident/{incident_id}", tags=["Attribution"])
+async def attribute_incident(incident_id: str):
+    """Attribute a correlated incident to known threat actors."""
+    if not attribution_engine or not correlation_engine:
+        raise HTTPException(503, detail="Attribution or Correlation Engine not available")
+    inc = correlation_engine.get_incident(incident_id)
+    if not inc:
+        raise HTTPException(404, detail=f"Incident {incident_id} not found")
+    child_events = []
+    for eid in inc.get("event_ids", [])[:30]:
+        ev = es_client.get_event_by_id(eid)
+        if ev:
+            child_events.append(ev)
+    matches = attribution_engine.attribute_from_events(child_events)
+    return {"incident_id": incident_id, "matches": matches, "event_count": len(child_events)}
+
+
+@app.get("/attribution/actors", tags=["Attribution"])
+async def list_threat_actors():
+    """List all known threat actor profiles."""
+    from app.threat_attribution import THREAT_ACTORS
+    return {"actors": [
+        {"id": k, "name": v["name"], "origin": v["origin"],
+         "motivation": v["motivation"], "technique_count": len(v["techniques"])}
+        for k, v in THREAT_ACTORS.items()
+    ]}
+
+
+# ===========================================================================
+# SLA BREACH PREDICTION (Upgrade D)
+# ===========================================================================
+
+@app.get("/sla/predict/{incident_id}", tags=["SLA"])
+async def predict_sla_breach(incident_id: str):
+    """Predict SLA breach probability for a specific incident."""
+    if not sla_predictor or not correlation_engine:
+        raise HTTPException(503, detail="SLA Predictor not available")
+    inc = correlation_engine.get_incident(incident_id)
+    if not inc:
+        raise HTTPException(404, detail=f"Incident {incident_id} not found")
+    return sla_predictor.predict_incident(inc)
+
+
+@app.get("/sla/at-risk", tags=["SLA"])
+async def get_sla_at_risk():
+    """Return all open incidents at risk of SLA breach, sorted by risk."""
+    if not sla_predictor:
+        raise HTTPException(503, detail="SLA Predictor not available")
+    return sla_predictor.get_at_risk_summary()
+
+
+@app.get("/sla/predictions", tags=["SLA"])
+async def get_all_sla_predictions(limit: int = Query(default=100, le=500)):
+    """Return SLA breach predictions for all open incidents."""
+    if not sla_predictor:
+        raise HTTPException(503, detail="SLA Predictor not available")
+    predictions = sla_predictor.predict_all_open(limit=limit)
+    return {"count": len(predictions), "predictions": predictions}
 
 
 # ===========================================================================
@@ -1577,3 +2828,728 @@ async def test_notification(channel: str = Query(..., description="email|slack|s
         return {"sent": True, "channel": "sms", "target": num, "note": "Logged only — configure Twilio/SNS to send real SMS"}
 
     raise HTTPException(400, detail="channel must be email|slack|sms")
+
+
+# ===========================================================================
+# RED TEAM AI AGENT — Autonomous Adversarial Testing
+# ===========================================================================
+
+@app.post("/red-team/generate-scenario", tags=["Red Team"])
+async def generate_red_team_scenario(
+    focus_tactic: Optional[str] = Query(None, description="MITRE tactic to focus on (e.g., 'Credential Access')"),
+    difficulty: str = Query("medium", description="Difficulty level: easy, medium, hard")
+):
+    """
+    Generate a new attack scenario using LLM.
+    
+    Returns:
+        AttackScenario with techniques, timeline, evasion tactics
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    if difficulty not in ["easy", "medium", "hard"]:
+        raise HTTPException(400, detail="difficulty must be: easy, medium, hard")
+    
+    try:
+        scenario = red_team_agent.planner.generate_scenario(focus_tactic, difficulty)
+        return {
+            "scenario_id": scenario.id,
+            "name": scenario.name,
+            "description": scenario.description,
+            "mitre_techniques": scenario.mitre_techniques,
+            "mitre_tactics": scenario.mitre_tactics,
+            "timeline_hours": scenario.timeline_hours,
+            "events_per_hour": scenario.events_per_hour,
+            "evasion_tactics": scenario.evasion_tactics,
+            "expected_fidelity": scenario.expected_fidelity,
+            "expected_verdict": scenario.expected_verdict,
+            "target_user": scenario.target_user,
+            "target_ip": scenario.target_ip,
+            "difficulty": scenario.difficulty
+        }
+    except Exception as e:
+        logger.error(f"Scenario generation failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/red-team/run-test", tags=["Red Team"])
+async def run_red_team_test(
+    focus_tactic: Optional[str] = Query(None, description="MITRE tactic to focus on"),
+    difficulty: str = Query("medium", description="Difficulty: easy, medium, hard")
+):
+    """
+    Run a complete red team test:
+    1. Generate attack scenario
+    2. Create synthetic events
+    3. Inject into detection pipeline
+    4. Validate if attack was caught
+    5. Analyze gaps and generate recommendations
+    
+    Returns:
+        TestResult with detection metrics and recommendations
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    if difficulty not in ["easy", "medium", "hard"]:
+        raise HTTPException(400, detail="difficulty must be: easy, medium, hard")
+    
+    try:
+        result = await red_team_agent.run_single_test(focus_tactic, difficulty)
+        
+        return {
+            "scenario_id": result.scenario_id,
+            "scenario_name": result.scenario_name,
+            "test_timestamp": result.test_timestamp,
+            "detected": result.detected,
+            "actual_fidelity": result.actual_fidelity,
+            "actual_verdict": result.actual_verdict,
+            "time_to_detect_seconds": result.time_to_detect_seconds,
+            "events_generated": result.events_generated,
+            "events_detected": result.events_detected,
+            "missed_techniques": result.missed_techniques,
+            "gap_identified": result.gap_identified,
+            "gap_description": result.gap_description,
+            "recommendations": result.recommendations,
+            "severity": result.severity
+        }
+    except Exception as e:
+        logger.error(f"Red team test failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/red-team/gaps", tags=["Red Team"])
+async def get_detection_gaps(
+    status: str = Query("open", description="Gap status: open, fixed, wont-fix, all")
+):
+    """
+    Get all identified detection gaps.
+    
+    Returns:
+        List of DetectionGap objects with recommendations
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    try:
+        gaps = red_team_agent.get_all_gaps(status)
+        return {
+            "gaps": gaps,
+            "count": len(gaps),
+            "status_filter": status
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch gaps: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/red-team/results", tags=["Red Team"])
+async def get_test_results(
+    limit: int = Query(20, description="Number of recent results to return")
+):
+    """
+    Get recent red team test results.
+    
+    Returns:
+        List of TestResult objects
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    try:
+        results = red_team_agent.get_test_results(limit)
+        return {
+            "results": results,
+            "count": len(results)
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch results: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/red-team/coverage", tags=["Red Team"])
+async def get_mitre_coverage():
+    """
+    Get MITRE ATT&CK coverage heatmap.
+    Shows which techniques have been tested and their detection rates.
+    
+    Returns:
+        Coverage statistics by MITRE technique
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    try:
+        # Get all test results
+        results = red_team_agent.get_test_results(limit=1000)
+        
+        # Build coverage map
+        coverage = {}
+        for result in results:
+            # Extract techniques from scenario name (stored in result)
+            # In a real implementation, we'd store techniques in the result
+            # For now, we'll aggregate by detected/not detected
+            
+            # Get missed techniques
+            for technique in result.get("missed_techniques", []):
+                if technique not in coverage:
+                    coverage[technique] = {
+                        "technique": technique,
+                        "tests_run": 0,
+                        "tests_detected": 0,
+                        "tests_missed": 0,
+                        "detection_rate": 0.0
+                    }
+                coverage[technique]["tests_run"] += 1
+                coverage[technique]["tests_missed"] += 1
+        
+        # Calculate detection rates
+        for technique in coverage:
+            total = coverage[technique]["tests_run"]
+            detected = coverage[technique]["tests_detected"]
+            if total > 0:
+                coverage[technique]["detection_rate"] = (detected / total) * 100
+        
+        return {
+            "coverage": list(coverage.values()),
+            "total_techniques_tested": len(coverage),
+            "total_tests": len(results)
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch coverage: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.patch("/red-team/gaps/{gap_id}", tags=["Red Team"])
+async def update_gap_status(
+    gap_id: str,
+    status: str = Query(..., description="New status: open, fixed, wont-fix")
+):
+    """
+    Update the status of a detection gap.
+    
+    Args:
+        gap_id: Gap identifier
+        status: New status (open, fixed, wont-fix)
+    
+    Returns:
+        Updated gap
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    if status not in ["open", "fixed", "wont-fix"]:
+        raise HTTPException(400, detail="status must be: open, fixed, wont-fix")
+    
+    try:
+        # Update gap in ES
+        update_body = {
+            "doc": {
+                "status": status,
+                "fixed_at": datetime.now().isoformat() if status == "fixed" else None
+            }
+        }
+        
+        red_team_agent.es_client.es.update(
+            index=red_team_agent.gaps_index,
+            id=gap_id,
+            body=update_body
+        )
+        
+        # Fetch updated gap
+        result = red_team_agent.es_client.es.get(
+            index=red_team_agent.gaps_index,
+            id=gap_id
+        )
+        
+        return {
+            "gap_id": gap_id,
+            "status": status,
+            "gap": result["_source"]
+        }
+    except Exception as e:
+        logger.error(f"Failed to update gap: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/red-team/stats", tags=["Red Team"])
+async def get_red_team_stats():
+    """
+    Get overall red team statistics.
+    
+    Returns:
+        Summary statistics of all tests and gaps
+    """
+    if not red_team_agent:
+        raise HTTPException(503, detail="Red Team Agent not available")
+    
+    try:
+        # Get all results and gaps
+        results = red_team_agent.get_test_results(limit=1000)
+        gaps = red_team_agent.get_all_gaps(status="all")
+        
+        # Calculate stats
+        total_tests = len(results)
+        detected_count = sum(1 for r in results if r.get("detected", False))
+        missed_count = total_tests - detected_count
+        
+        gaps_by_severity = {}
+        for gap in gaps:
+            severity = gap.get("severity", "UNKNOWN")
+            gaps_by_severity[severity] = gaps_by_severity.get(severity, 0) + 1
+        
+        gaps_by_status = {}
+        for gap in gaps:
+            status = gap.get("status", "unknown")
+            gaps_by_status[status] = gaps_by_status.get(status, 0) + 1
+        
+        return {
+            "total_tests": total_tests,
+            "tests_detected": detected_count,
+            "tests_missed": missed_count,
+            "detection_rate": (detected_count / total_tests * 100) if total_tests > 0 else 0,
+            "total_gaps": len(gaps),
+            "gaps_by_severity": gaps_by_severity,
+            "gaps_by_status": gaps_by_status,
+            "open_critical_gaps": sum(1 for g in gaps if g.get("severity") == "CRITICAL" and g.get("status") == "open"),
+            "open_high_gaps": sum(1 for g in gaps if g.get("severity") == "HIGH" and g.get("status") == "open")
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch stats: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# RESPONSE AGENT — Autonomous Response with Human-in-the-Loop
+# ===========================================================================
+
+@app.post("/agent/assess", tags=["Response Agent"])
+async def assess_incident_for_response(incident_id: str = Query(...)):
+    """
+    Assess an incident and determine response tier.
+    
+    Returns:
+        AgentDecision with autonomous, proposed, and inform-only actions
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        # Get incident from ES
+        result = es_client.es.search(
+            index="incidents",
+            body={"query": {"term": {"incident_id": incident_id}}, "size": 1}
+        )
+        
+        if not result["hits"]["hits"]:
+            raise HTTPException(404, detail=f"Incident {incident_id} not found")
+        
+        incident = result["hits"]["hits"][0]["_source"]
+        
+        # Assess incident
+        decision = response_agent.assess_incident(incident)
+        
+        return {
+            "incident_id": decision.incident_id,
+            "tier": decision.tier,
+            "autonomous_actions": decision.autonomous_actions,
+            "proposed_actions": decision.proposed_actions,
+            "inform_only_actions": decision.inform_only_actions,
+            "reasoning": decision.reasoning,
+            "confidence": decision.confidence,
+            "next_steps": decision.next_steps
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Incident assessment failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/agent/execute-autonomous", tags=["Response Agent"])
+async def execute_autonomous_response(incident_id: str = Query(...)):
+    """
+    Execute autonomous actions for an incident.
+    Only works if autonomous_enabled=True in agent config.
+    
+    Returns:
+        List of ActionResult objects
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    if not response_agent.autonomous_enabled:
+        raise HTTPException(403, detail="Autonomous actions are disabled. Enable in settings.")
+    
+    try:
+        # Get incident
+        result = es_client.es.search(
+            index="incidents",
+            body={"query": {"term": {"incident_id": incident_id}}, "size": 1}
+        )
+        
+        if not result["hits"]["hits"]:
+            raise HTTPException(404, detail=f"Incident {incident_id} not found")
+        
+        incident = result["hits"]["hits"][0]["_source"]
+        
+        # Assess and execute
+        decision = response_agent.assess_incident(incident)
+        results = response_agent.execute_autonomous(decision)
+        
+        return {
+            "incident_id": incident_id,
+            "actions_executed": len(results),
+            "results": [
+                {
+                    "action_id": r.action_id,
+                    "action_type": r.action_type,
+                    "target": r.target,
+                    "success": r.success,
+                    "result_message": r.result_message,
+                    "undo_command": r.undo_command,
+                    "error": r.error
+                }
+                for r in results
+            ]
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Autonomous execution failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/agent/propose", tags=["Response Agent"])
+async def create_response_proposal(
+    incident_id: str = Query(...),
+    action_type: str = Query(..., description="block_ip, disable_account, isolate_host, etc."),
+    target: str = Query(..., description="IP, username, hostname"),
+    reasoning: str = Query(..., description="Why this action is needed")
+):
+    """
+    Create a proposal for human approval.
+    
+    Returns:
+        AgentProposal with 15-minute expiry
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        action = {
+            "action_type": action_type,
+            "target": target,
+            "reasoning": reasoning,
+            "risk_level": "medium",
+            "reversible": True,
+            "blast_radius": "single_entity",
+            "confidence": 0.85
+        }
+        
+        proposal = response_agent.create_proposal(incident_id, action)
+        
+        return {
+            "proposal_id": proposal.proposal_id,
+            "incident_id": proposal.incident_id,
+            "action_type": proposal.action_type,
+            "target": proposal.target,
+            "reasoning": proposal.reasoning,
+            "confidence": proposal.confidence,
+            "risk_level": proposal.risk_level,
+            "reversible": proposal.reversible,
+            "blast_radius": proposal.blast_radius,
+            "status": proposal.status,
+            "expires_at": proposal.expires_at,
+            "created_at": proposal.created_at
+        }
+    except Exception as e:
+        logger.error(f"Proposal creation failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/agent/proposals", tags=["Response Agent"])
+async def get_proposals(
+    incident_id: Optional[str] = Query(None, description="Filter by incident ID"),
+    status: str = Query("pending", description="pending, approved, rejected, expired, executed")
+):
+    """
+    Get proposals (optionally filtered by incident or status).
+    
+    Returns:
+        List of proposals
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        if status == "pending":
+            proposals = response_agent.get_pending_proposals(incident_id)
+        else:
+            # Query ES for other statuses
+            query = {"term": {"status": status}}
+            if incident_id:
+                query = {"bool": {"must": [query, {"term": {"incident_id": incident_id}}]}}
+            
+            result = es_client.es.search(
+                index=response_agent.proposals_index,
+                body={"query": query, "size": 100, "sort": [{"created_at": "desc"}]}
+            )
+            proposals = [hit["_source"] for hit in result["hits"]["hits"]]
+        
+        return {
+            "proposals": proposals,
+            "count": len(proposals),
+            "status_filter": status
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch proposals: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/agent/proposals/{proposal_id}/approve", tags=["Response Agent"])
+async def approve_proposal(
+    proposal_id: str,
+    approved_by: str = Query(..., description="Analyst username")
+):
+    """
+    Approve and execute a proposal.
+    
+    Returns:
+        ActionResult with execution details
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        result = response_agent.approve_proposal(proposal_id, approved_by)
+        
+        return {
+            "proposal_id": proposal_id,
+            "approved_by": approved_by,
+            "action_id": result.action_id,
+            "action_type": result.action_type,
+            "target": result.target,
+            "success": result.success,
+            "result_message": result.result_message,
+            "undo_command": result.undo_command,
+            "executed_at": result.executed_at,
+            "error": result.error
+        }
+    except ValueError as e:
+        raise HTTPException(400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Proposal approval failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/agent/proposals/{proposal_id}/reject", tags=["Response Agent"])
+async def reject_proposal(
+    proposal_id: str,
+    rejected_by: str = Query(..., description="Analyst username"),
+    reason: str = Query(..., description="Rejection reason")
+):
+    """
+    Reject a proposal.
+    
+    Returns:
+        Confirmation
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        response_agent.reject_proposal(proposal_id, rejected_by, reason)
+        
+        return {
+            "proposal_id": proposal_id,
+            "rejected_by": rejected_by,
+            "reason": reason,
+            "status": "rejected"
+        }
+    except Exception as e:
+        logger.error(f"Proposal rejection failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/agent/actions", tags=["Response Agent"])
+async def get_action_log(
+    incident_id: Optional[str] = Query(None, description="Filter by incident ID"),
+    limit: int = Query(50, description="Number of actions to return")
+):
+    """
+    Get full audit log of all agent actions.
+    
+    Returns:
+        List of executed actions with full details
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        query = {"match_all": {}}
+        if incident_id:
+            query = {"term": {"incident_id": incident_id}}
+        
+        result = es_client.es.search(
+            index=response_agent.executor.action_log_index,
+            body={"query": query, "size": limit, "sort": [{"executed_at": "desc"}]}
+        )
+        
+        actions = [hit["_source"] for hit in result["hits"]["hits"]]
+        
+        return {
+            "actions": actions,
+            "count": len(actions)
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch action log: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/agent/actions/{action_id}/undo", tags=["Response Agent"])
+async def undo_action(action_id: str):
+    """
+    Undo a previous action (if reversible).
+    
+    Returns:
+        Confirmation
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        success = response_agent.executor.undo(action_id)
+        
+        if success:
+            return {
+                "action_id": action_id,
+                "undone": True,
+                "message": "Action successfully reversed"
+            }
+        else:
+            raise HTTPException(500, detail="Undo failed")
+    except Exception as e:
+        logger.error(f"Undo failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/agent/status", tags=["Response Agent"])
+async def get_agent_status(incident_id: Optional[str] = Query(None)):
+    """
+    Get current agent status (global or per-incident).
+    
+    Returns:
+        Agent configuration and statistics
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        # Get statistics
+        actions_result = es_client.es.search(
+            index=response_agent.executor.action_log_index,
+            body={"query": {"match_all": {}}, "size": 0}
+        )
+        total_actions = actions_result["hits"]["total"]["value"]
+        
+        proposals_result = es_client.es.search(
+            index=response_agent.proposals_index,
+            body={"query": {"match_all": {}}, "size": 0}
+        )
+        total_proposals = proposals_result["hits"]["total"]["value"]
+        
+        pending_proposals = response_agent.get_pending_proposals(incident_id)
+        
+        return {
+            "agent_enabled": True,
+            "dry_run_mode": response_agent.dry_run,
+            "autonomous_enabled": response_agent.autonomous_enabled,
+            "total_actions_executed": total_actions,
+            "total_proposals_created": total_proposals,
+            "pending_proposals": len(pending_proposals),
+            "incident_filter": incident_id
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch agent status: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.patch("/agent/config", tags=["Response Agent"])
+async def update_agent_config(
+    dry_run: Optional[bool] = Query(None, description="Enable/disable dry-run mode"),
+    autonomous_enabled: Optional[bool] = Query(None, description="Enable/disable autonomous actions")
+):
+    """
+    Update agent configuration (kill switch).
+    
+    Returns:
+        Updated configuration
+    """
+    if not response_agent:
+        raise HTTPException(503, detail="Response Agent not available")
+    
+    try:
+        if dry_run is not None:
+            response_agent.dry_run = dry_run
+            response_agent.executor.dry_run = dry_run
+            logger.info(f"Agent dry_run mode: {dry_run}")
+        
+        if autonomous_enabled is not None:
+            response_agent.autonomous_enabled = autonomous_enabled
+            logger.info(f"Agent autonomous mode: {autonomous_enabled}")
+        
+        return {
+            "dry_run": response_agent.dry_run,
+            "autonomous_enabled": response_agent.autonomous_enabled,
+            "message": "Configuration updated successfully"
+        }
+    except Exception as e:
+        logger.error(f"Config update failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/agent/integrations", tags=["Response Agent"])
+async def get_integrations_status():
+    """
+    Get status of all real-world integrations.
+    
+    Returns:
+        Status of Slack, Firewall, AD/LDAP, Email integrations
+    """
+    if not response_agent or not response_agent.integrations:
+        raise HTTPException(503, detail="Response Agent or integrations not available")
+    
+    try:
+        status = response_agent.integrations.get_status()
+        
+        return {
+            "integrations": {
+                "slack": {
+                    "enabled": status["slack"],
+                    "description": "Slack notifications and approval workflows",
+                    "env_vars": ["SLACK_WEBHOOK_URL"]
+                },
+                "firewall": {
+                    "enabled": status["firewall"],
+                    "description": "Firewall IP blocking (Palo Alto, Cisco, Fortinet, Generic)",
+                    "env_vars": ["FIREWALL_TYPE", "FIREWALL_API_URL", "FIREWALL_API_KEY"]
+                },
+                "ad_ldap": {
+                    "enabled": status["ad_ldap"],
+                    "description": "Active Directory / LDAP account management",
+                    "env_vars": ["AD_SERVER", "AD_BIND_DN", "AD_BIND_PASSWORD", "AD_BASE_DN"]
+                },
+                "email": {
+                    "enabled": status["email"],
+                    "description": "Email notifications via SMTP",
+                    "env_vars": ["SMTP_SERVER", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD"]
+                }
+            },
+            "total_enabled": sum(status.values()),
+            "total_available": len(status)
+        }
+    except Exception as e:
+        logger.error(f"Failed to fetch integrations status: {e}")
+        raise HTTPException(500, detail=str(e))

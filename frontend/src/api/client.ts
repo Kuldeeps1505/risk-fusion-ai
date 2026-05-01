@@ -107,6 +107,28 @@ export async function runDetection(limit = 1000) {
   return fetchJson(`/detect/run?limit=${limit}`, { method: 'POST' });
 }
 
+export type ExplanationResponse = {
+  event_id: string;
+  anomaly_score: number;
+  fidelity_score: number;
+  verdict: string;
+  explanation: string;
+  top_reasons: { feature: string; label: string; value: number; contribution: number; direction: string }[];
+  all_contributions: { feature: string; label: string; value: number; contribution: number; direction: string }[];
+  counterfactual: {
+    description: string;
+    changed_features: { feature: string; from: number; to: number; pts_saved: number }[];
+    counterfactual_score: number | null;
+    counterfactual_verdict: string | null;
+    pts_saved?: number;
+  };
+  method: 'shap' | 'rule_based';
+};
+
+export async function explainEvent(eventId: string): Promise<ExplanationResponse> {
+  return fetchJson<ExplanationResponse>(`/detect/explain/${encodeURIComponent(eventId)}`);
+}
+
 export async function getDetectionStats(): Promise<DetectionStatsResponse> {
   return fetchJson<DetectionStatsResponse>('/detect/stats');
 }
@@ -228,6 +250,23 @@ export async function rebuildUebaBaselines(): Promise<{ status: string; events_p
   return fetchJson('/ueba/rebuild', { method: 'POST' });
 }
 
+export async function clusterUsers(): Promise<{ status: string; clusters: number; groups: { id: number; label: string; members: string[] }[] }> {
+  return fetchJson('/ueba/cluster', { method: 'POST' });
+}
+
+export async function getPeerDeviation(username: string): Promise<{
+  user: string; peer_deviation_score: number; cluster_label: string; peer_count: number;
+  deviations: { signal: string; user_value: number; peer_avg: number; ratio: number; description: string; score_contribution: number }[];
+}> {
+  return fetchJson(`/ueba/peer-deviation/${encodeURIComponent(username)}`);
+}
+
+export async function getPeerOutliers(topN = 20) {
+  return fetchJson<{ count: number; outliers: { user: string; peer_deviation_score: number; cluster_label: string; deviations: unknown[] }[] }>(
+    `/ueba/peer-outliers?top_n=${topN}`
+  );
+}
+
 // ── Correlation ──────────────────────────────────────────────────────────────
 
 export type CorrelatedIncident = {
@@ -272,6 +311,22 @@ export async function getCorrelatedIncident(incidentId: string) {
   );
 }
 
+export type AttackGraphData = {
+  incident_id: string;
+  title: string;
+  severity: string;
+  nodes: { id: string; type: string; label: string; data: Record<string, unknown> }[];
+  edges: { id: string; source: string; target: string; label: string; data: Record<string, unknown> }[];
+  event_count: number;
+  start_time: string;
+  end_time: string;
+  kill_chain_path: string[];
+};
+
+export async function getIncidentGraph(incidentId: string): Promise<AttackGraphData> {
+  return fetchJson<AttackGraphData>(`/correlate/incidents/${encodeURIComponent(incidentId)}/graph`);
+}
+
 export async function updateCorrelatedIncidentStatus(incidentId: string, status: string) {
   return fetchJson(`/correlate/incidents/${encodeURIComponent(incidentId)}/status?status=${encodeURIComponent(status)}`, { method: 'PATCH' });
 }
@@ -280,6 +335,227 @@ export async function getCorrelationStats() {
   return fetchJson<{ total: number; by_severity: Record<string, number>; by_stage: Record<string, number>; by_status: Record<string, number>; avg_fidelity: number; avg_duration_minutes: number }>(
     '/correlate/stats'
   );
+}
+
+// ── Triage ────────────────────────────────────────────────────────────────────
+
+export type TriageStats = {
+  total: number;
+  by_queue: Record<string, number>;
+  by_analyst: Record<string, number>;
+  sla_breached: number;
+  unassigned: number;
+  avg_mttr_minutes: number;
+  by_status: Record<string, number>;
+};
+
+export async function getTriageStats(): Promise<TriageStats> {
+  return fetchJson<TriageStats>('/triage/stats');
+}
+
+export async function getTriageQueue(queue: string, params: { status?: string; assigned_to?: string; limit?: number } = {}) {
+  const p = new URLSearchParams();
+  if (params.status)      p.set('status', params.status);
+  if (params.assigned_to) p.set('assigned_to', params.assigned_to);
+  if (params.limit)       p.set('limit', String(params.limit));
+  return fetchJson<{ queue: string; count: number; incidents: CorrelatedIncident[] }>(`/triage/queue/${queue}?${p}`);
+}
+
+export async function assignIncident(incidentId: string, analyst: string) {
+  return fetchJson(`/triage/assign/${encodeURIComponent(incidentId)}?analyst=${encodeURIComponent(analyst)}`, { method: 'POST' });
+}
+
+export async function resolveIncident(incidentId: string, analyst: string) {
+  return fetchJson(`/triage/resolve/${encodeURIComponent(incidentId)}?analyst=${encodeURIComponent(analyst)}`, { method: 'POST' });
+}
+
+export async function getAnalystWorkload() {
+  return fetchJson<{ analysts: { analyst: string; open: number; resolved: number; sla_breached: number; avg_mttr: number }[] }>('/triage/workload');
+}
+
+export async function checkSlaBreaches() {
+  return fetchJson<{ sla_breaches_marked: number }>('/triage/check-sla', { method: 'POST' });
+}
+
+// ── Entity Resolution ─────────────────────────────────────────────────────────
+
+export async function getEntityStats() {
+  return fetchJson<{ canonical_users: number; canonical_assets: number; cached_user_variants: number; cached_asset_variants: number }>('/entities/stats');
+}
+
+export async function registerUserAlias(canonical: string, variants: string, department = '', role = '') {
+  return fetchJson(`/entities/user/alias?canonical=${encodeURIComponent(canonical)}&variants=${encodeURIComponent(variants)}&department=${encodeURIComponent(department)}&role=${encodeURIComponent(role)}`, { method: 'POST' });
+}
+
+export async function registerAsset(canonical: string, ips: string, hostnames: string, serviceName = '', dataClass = 'UNKNOWN', criticality = 'MEDIUM') {
+  return fetchJson(`/entities/asset?canonical=${encodeURIComponent(canonical)}&ips=${encodeURIComponent(ips)}&hostnames=${encodeURIComponent(hostnames)}&service_name=${encodeURIComponent(serviceName)}&data_class=${encodeURIComponent(dataClass)}&criticality=${encodeURIComponent(criticality)}`, { method: 'POST' });
+}
+
+// ── Causal AI ─────────────────────────────────────────────────────────────────
+
+export type CausalAnalysis = {
+  incident_id?: string;
+  root_cause: { event_id: string; action: string; user: string; source_ip: string; timestamp: string; fidelity: number } | null;
+  causal_chain: { action: string; event_id?: string; user?: string; causal_role: string }[];
+  causal_path: string[];
+  false_positive_risk: number;
+  explanation: string;
+  causal_score: number;
+  method: string;
+};
+
+export async function analyzeCausality(incidentId: string): Promise<CausalAnalysis> {
+  return fetchJson<CausalAnalysis>(`/causal/analyze/${encodeURIComponent(incidentId)}`);
+}
+
+export async function getCausalDag() {
+  return fetchJson<{ available: boolean; nodes: number; edges: number; edge_list: { from: string; to: string; weight: number; reason: string }[] }>('/causal/dag');
+}
+
+// ── MITRE Heatmap ─────────────────────────────────────────────────────────────
+
+export type MitreHeatmapData = {
+  total_events_with_mitre: number;
+  unique_techniques: number;
+  techniques: Record<string, {
+    technique_id: string;
+    tactic: string;
+    count: number;
+    critical_count: number;
+    high_count: number;
+    medium_count: number;
+    avg_fidelity: number;
+    max_fidelity: number;
+  }>;
+};
+
+export async function getMitreHeatmap(): Promise<MitreHeatmapData> {
+  return fetchJson<MitreHeatmapData>('/mitre/heatmap');
+}
+
+export async function getTechniqueEvents(techniqueId: string, limit = 50) {
+  return fetchJson<{ technique_id: string; count: number; events: Record<string, unknown>[] }>(
+    `/mitre/technique/${encodeURIComponent(techniqueId)}/events?limit=${limit}`
+  );
+}
+
+// ── Deception ─────────────────────────────────────────────────────────────────
+
+export async function getDeceptionStats() {
+  return fetchJson<{ total_honeypots: number; active_honeypots: number; by_type: Record<string, number>; total_triggers: number }>('/deception/stats');
+}
+
+export async function listHoneypots(activeOnly = true) {
+  return fetchJson<{ honeypots: { asset_id: string; asset_type: string; asset_value: string; description: string; trigger_count: number; last_triggered?: string }[] }>(
+    `/deception/honeypots?active_only=${activeOnly}`
+  );
+}
+
+export async function addHoneypot(assetType: string, assetValue: string, description = '') {
+  return fetchJson(`/deception/honeypot?asset_type=${encodeURIComponent(assetType)}&asset_value=${encodeURIComponent(assetValue)}&description=${encodeURIComponent(description)}`, { method: 'POST' });
+}
+
+export async function getHoneypotEvents(limit = 100) {
+  return fetchJson<{ count: number; events: Record<string, unknown>[] }>(`/deception/events?limit=${limit}`);
+}
+
+// ── NL Query ──────────────────────────────────────────────────────────────────
+
+export async function naturalLanguageQuery(question: string, limit = 100) {
+  return fetchJson<{ question: string; explanation: string; method: string; query: Record<string, unknown>; count: number; events: Record<string, unknown>[] }>(
+    `/nl/query?question=${encodeURIComponent(question)}&limit=${limit}`,
+    { method: 'POST' }
+  );
+}
+
+// ── PDF Report ────────────────────────────────────────────────────────────────
+
+export function downloadIncidentReport(eventId: string) {
+  const url = `${getApiBase()}/report/${encodeURIComponent(eventId)}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `incident-report-${eventId.slice(0, 16)}.pdf`;
+  a.click();
+}
+
+// ── Feedback Loop ─────────────────────────────────────────────────────────────
+
+export async function submitFeedback(eventId: string, feedbackType: 'true_positive' | 'false_positive' | 'false_negative' | 'uncertain', analyst: string, notes = '') {
+  return fetchJson<{ stored: boolean; total_labels: number }>(
+    `/feedback/${encodeURIComponent(eventId)}?feedback_type=${feedbackType}&analyst=${encodeURIComponent(analyst)}&notes=${encodeURIComponent(notes)}`,
+    { method: 'POST' }
+  );
+}
+
+export async function getFeedbackStats() {
+  return fetchJson<{ total: number; true_positive: number; false_positive: number; fp_rate_pct: number; model_trained: boolean }>('/feedback/stats');
+}
+
+// ── Simulation ────────────────────────────────────────────────────────────────
+
+export async function simulateThreshold(fidelity: number, days = 30) {
+  return fetchJson<{ total_matched: number; precision_pct: number; recommendation: string; reasoning: string; sample_events: Record<string, unknown>[] }>(
+    `/simulate/threshold?fidelity=${fidelity}&days=${days}`
+  );
+}
+
+export async function compareThresholds(thresholds: number[], days = 30) {
+  return fetchJson<{ comparisons: { threshold: number; matched: number; precision: number; recommendation: string }[] }>(
+    `/simulate/compare-thresholds?thresholds=${thresholds.join(',')}&days=${days}`
+  );
+}
+
+// ── Attribution ───────────────────────────────────────────────────────────────
+
+export type ThreatActorMatch = {
+  actor_id: string; actor_name: string; origin: string; confidence: number;
+  technique_overlap: string; matched_techniques: string[]; explanation: string;
+};
+
+export async function attributeEvent(eventId: string): Promise<{ event_id: string; matches: ThreatActorMatch[] }> {
+  return fetchJson(`/attribution/${encodeURIComponent(eventId)}`);
+}
+
+export async function attributeIncident(incidentId: string): Promise<{ incident_id: string; matches: ThreatActorMatch[] }> {
+  return fetchJson(`/attribution/incident/${encodeURIComponent(incidentId)}`, { method: 'POST' });
+}
+
+// ── SLA Prediction ────────────────────────────────────────────────────────────
+
+export async function getSlaAtRisk() {
+  return fetchJson<{ total_open: number; critical_risk: number; high_risk: number; need_escalation: number; top_at_risk: { incident_id: string; breach_probability_pct: number; recommended_action: string; time_to_sla_minutes: number | null }[] }>('/sla/at-risk');
+}
+
+export async function predictSlaBreach(incidentId: string) {
+  return fetchJson<{ breach_probability_pct: number; recommended_action: string; action_description: string; predicted_mttr_minutes: number; time_to_sla_minutes: number | null; complexity_factors: string[] }>(
+    `/sla/predict/${encodeURIComponent(incidentId)}`
+  );
+}
+
+// ── SOC Assistant ─────────────────────────────────────────────────────────────
+
+export type ChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  context?: { intent: string; data: Record<string, unknown> };
+  timestamp: Date;
+};
+
+export async function* streamChat(question: string): AsyncGenerator<string> {
+  const res = await fetch(
+    `${getApiBase()}/chat?question=${encodeURIComponent(question)}`,
+    { method: 'POST', headers: { Accept: 'text/plain' } }
+  );
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  if (!res.body) throw new Error('No response body');
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    yield decoder.decode(value, { stream: true });
+  }
 }
 
 /** @deprecated use getCriticalIncidents */
@@ -338,4 +614,200 @@ export async function exportEvents(format: 'csv' | 'json', filters: { severity?:
   a.href = url;
   a.download = `riskfusion_events.${format}`;
   a.click();
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// RESPONSE AGENT — Autonomous Response with Human-in-the-Loop
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type AgentAction = {
+  action_type: string;
+  target: string;
+  reasoning: string;
+  risk_level?: string;
+  reversible?: boolean;
+  blast_radius?: string;
+  confidence?: number;
+};
+
+export type AgentDecision = {
+  incident_id: string;
+  tier: 'autonomous' | 'approval' | 'inform';
+  autonomous_actions: AgentAction[];
+  proposed_actions: AgentAction[];
+  inform_only_actions: AgentAction[];
+  reasoning: string;
+  confidence: number;
+  next_steps: string[];
+};
+
+export type ActionResult = {
+  action_id: string;
+  action_type: string;
+  target: string;
+  success: boolean;
+  result_message: string;
+  undo_command: string | null;
+  executed_at: string;
+  error: string | null;
+};
+
+export type AgentProposal = {
+  proposal_id: string;
+  incident_id: string;
+  action_type: string;
+  target: string;
+  reasoning: string;
+  confidence: number;
+  risk_level: string;
+  reversible: boolean;
+  blast_radius: string;
+  status: 'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed';
+  expires_at: string;
+  created_at: string;
+  approved_by?: string | null;
+  rejected_by?: string | null;
+  rejection_reason?: string | null;
+  executed_at?: string | null;
+  result?: ActionResult | null;
+};
+
+export type AgentActionLog = {
+  action_id: string;
+  incident_id: string;
+  action_type: string;
+  target: string;
+  success: boolean;
+  executed_at: string;
+  result_message: string;
+  undo_command: string | null;
+  reasoning: string;
+  error: string | null;
+  dry_run: boolean;
+};
+
+export type AgentStatus = {
+  agent_enabled: boolean;
+  dry_run_mode: boolean;
+  autonomous_enabled: boolean;
+  total_actions_executed: number;
+  total_proposals_created: number;
+  pending_proposals: number;
+  incident_filter: string | null;
+};
+
+/**
+ * Assess an incident and determine response tier
+ */
+export async function assessIncident(incidentId: string): Promise<AgentDecision> {
+  return fetchJson<AgentDecision>(`/agent/assess?incident_id=${encodeURIComponent(incidentId)}`, { method: 'POST' });
+}
+
+/**
+ * Execute autonomous actions for an incident (requires autonomous_enabled=true)
+ */
+export async function executeAutonomousResponse(incidentId: string): Promise<{ incident_id: string; actions_executed: number; results: ActionResult[] }> {
+  return fetchJson(`/agent/execute-autonomous?incident_id=${encodeURIComponent(incidentId)}`, { method: 'POST' });
+}
+
+/**
+ * Create a proposal for human approval
+ */
+export async function createProposal(
+  incidentId: string,
+  actionType: string,
+  target: string,
+  reasoning: string
+): Promise<AgentProposal> {
+  const params = new URLSearchParams({
+    incident_id: incidentId,
+    action_type: actionType,
+    target,
+    reasoning
+  });
+  return fetchJson<AgentProposal>(`/agent/propose?${params}`, { method: 'POST' });
+}
+
+/**
+ * Get proposals (optionally filtered by incident or status)
+ */
+export async function getProposals(params: { incident_id?: string; status?: string } = {}): Promise<{ proposals: AgentProposal[]; count: number; status_filter: string }> {
+  const p = new URLSearchParams();
+  if (params.incident_id) p.set('incident_id', params.incident_id);
+  if (params.status) p.set('status', params.status);
+  return fetchJson<{ proposals: AgentProposal[]; count: number; status_filter: string }>(`/agent/proposals?${p}`);
+}
+
+/**
+ * Approve and execute a proposal
+ */
+export async function approveProposal(proposalId: string, approvedBy: string): Promise<{
+  proposal_id: string;
+  approved_by: string;
+  action_id: string;
+  action_type: string;
+  target: string;
+  success: boolean;
+  result_message: string;
+  undo_command: string | null;
+  executed_at: string;
+  error: string | null;
+}> {
+  return fetchJson(`/agent/proposals/${encodeURIComponent(proposalId)}/approve?approved_by=${encodeURIComponent(approvedBy)}`, { method: 'POST' });
+}
+
+/**
+ * Reject a proposal
+ */
+export async function rejectProposal(proposalId: string, rejectedBy: string, reason: string): Promise<{
+  proposal_id: string;
+  rejected_by: string;
+  reason: string;
+  status: string;
+}> {
+  const params = new URLSearchParams({
+    rejected_by: rejectedBy,
+    reason
+  });
+  return fetchJson(`/agent/proposals/${encodeURIComponent(proposalId)}/reject?${params}`, { method: 'POST' });
+}
+
+/**
+ * Get full audit log of all agent actions
+ */
+export async function getAgentActions(params: { incident_id?: string; limit?: number } = {}): Promise<{ actions: AgentActionLog[]; count: number }> {
+  const p = new URLSearchParams();
+  if (params.incident_id) p.set('incident_id', params.incident_id);
+  if (params.limit) p.set('limit', String(params.limit));
+  return fetchJson<{ actions: AgentActionLog[]; count: number }>(`/agent/actions?${p}`);
+}
+
+/**
+ * Undo a previous action (if reversible)
+ */
+export async function undoAction(actionId: string): Promise<{ action_id: string; undone: boolean; message: string }> {
+  return fetchJson(`/agent/actions/${encodeURIComponent(actionId)}/undo`, { method: 'POST' });
+}
+
+/**
+ * Get current agent status
+ */
+export async function getAgentStatus(incidentId?: string): Promise<AgentStatus> {
+  const params = incidentId ? `?incident_id=${encodeURIComponent(incidentId)}` : '';
+  return fetchJson<AgentStatus>(`/agent/status${params}`);
+}
+
+/**
+ * Update agent configuration (kill switch)
+ */
+export async function updateAgentConfig(params: { dry_run?: boolean; autonomous_enabled?: boolean }): Promise<{
+  dry_run: boolean;
+  autonomous_enabled: boolean;
+  message: string;
+}> {
+  const p = new URLSearchParams();
+  if (params.dry_run !== undefined) p.set('dry_run', String(params.dry_run));
+  if (params.autonomous_enabled !== undefined) p.set('autonomous_enabled', String(params.autonomous_enabled));
+  return fetchJson(`/agent/config?${p}`, { method: 'PATCH' });
 }

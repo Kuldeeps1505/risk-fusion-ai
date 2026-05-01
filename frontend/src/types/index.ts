@@ -55,6 +55,12 @@ export interface PlaybookStep {
   completed: boolean;
   completedBy?: string;
   completedAt?: Date;
+  // Enhanced fields from new playbook generator
+  command?: string;
+  expectedOutput?: string;
+  redFlag?: string;
+  escalationTrigger?: string;
+  estimatedTimeMinutes?: number;
 }
 
 export interface PlaybookPhase {

@@ -147,7 +147,58 @@ function PhaseSection({ phase, expanded, onToggle, onStepToggle }: {
                     <p className={`font-medium ${step.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
                       {i + 1}. {step.description}
                     </p>
-                    {step.details && (
+                    
+                    {/* Enhanced fields from new playbook generator */}
+                    {step.command && (
+                      <div className="mt-2 p-2 rounded bg-muted border border-border">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-mono text-muted-foreground">Command:</span>
+                          <button onClick={() => navigator.clipboard.writeText(step.command || '')}
+                            className="text-xs text-primary hover:underline">
+                            Copy
+                          </button>
+                        </div>
+                        <code className="text-xs text-foreground block whitespace-pre-wrap">{step.command}</code>
+                      </div>
+                    )}
+                    
+                    {step.expectedOutput && (
+                      <div className="mt-2 flex items-start gap-2 text-xs">
+                        <span className="text-severity-low">✓</span>
+                        <div>
+                          <span className="font-semibold text-severity-low">Expected: </span>
+                          <span className="text-muted-foreground">{step.expectedOutput}</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {step.redFlag && (
+                      <div className="mt-2 flex items-start gap-2 text-xs">
+                        <span className="text-severity-high">⚠</span>
+                        <div>
+                          <span className="font-semibold text-severity-high">Red flag: </span>
+                          <span className="text-muted-foreground">{step.redFlag}</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {step.escalationTrigger && (
+                      <div className="mt-2 flex items-start gap-2 text-xs">
+                        <span className="text-primary">⚡</span>
+                        <div>
+                          <span className="font-semibold text-primary">Escalate if: </span>
+                          <span className="text-muted-foreground">{step.escalationTrigger}</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {step.estimatedTimeMinutes && (
+                      <div className="mt-2 text-xs text-muted-foreground">
+                        ⏱ Estimated time: ~{step.estimatedTimeMinutes} minutes
+                      </div>
+                    )}
+                    
+                    {step.details && !step.command && (
                       <p className="text-xs text-muted-foreground mt-1 pl-3 border-l border-primary/30">
                         {step.details}
                       </p>
@@ -178,7 +229,7 @@ export default function PlaybookViewer() {
   const [phases, setPhases] = useState<PlaybookPhaseType[]>([]);
   const [expanded, setExpanded] = useState<Record<number, boolean>>({ 1: true, 2: true });
   const [loading, setLoading] = useState(true);
-  const [meta, setMeta] = useState<{ summary?: string; generatedAt?: string; genSec?: number }>({});
+  const [meta, setMeta] = useState<{ summary?: string; generatedAt?: string; genSec?: number; jurisdiction?: Record<string, unknown> }>({});
 
   // Persisted state
   const [notes, setNotes] = useState<AnalystNote[]>([]);
@@ -252,6 +303,7 @@ export default function PlaybookViewer() {
           summary: resp.playbook?.summary,
           generatedAt: resp.generated_at,
           genSec: resp.generation_time_seconds,
+          jurisdiction: resp.jurisdiction as Record<string, unknown> | undefined,
         });
 
         // Build dynamic compliance checklist from MITRE techniques
@@ -402,6 +454,23 @@ export default function PlaybookViewer() {
                 Generated in {meta.genSec}s · {new Date(meta.generatedAt ?? '').toLocaleString()}
               </p>
             )}
+            {/* Regulatory badges — Upgrade 7 */}
+            {meta.jurisdiction && (() => {
+              const j = meta.jurisdiction as { regulations?: Record<string, { name: string }>; has_pii?: boolean; has_financial?: boolean; is_india?: boolean; is_eu?: boolean };
+              const regs = Object.entries(j.regulations ?? {}).filter(([k]) => k !== 'NIST_800_61');
+              if (regs.length === 0) return null;
+              return (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {regs.map(([key, reg]) => (
+                    <span key={key} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold bg-severity-high/10 text-severity-high border-severity-high/30">
+                      ⚖ {key.replace(/_/g, ' ')}
+                    </span>
+                  ))}
+                  {j.has_pii && <span className="px-2.5 py-1 rounded-lg border text-xs font-mono bg-severity-critical/10 text-severity-critical border-severity-critical/30">PII DETECTED</span>}
+                  {j.has_financial && <span className="px-2.5 py-1 rounded-lg border text-xs font-mono bg-severity-medium/10 text-severity-medium border-severity-medium/30">FINANCIAL DATA</span>}
+                </div>
+              );
+            })()}
           </div>
           {totalSteps > 0 && (
             <div className="text-right flex-shrink-0">
