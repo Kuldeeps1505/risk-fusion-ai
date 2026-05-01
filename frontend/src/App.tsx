@@ -18,6 +18,9 @@ import AttackGraph from "./pages/AttackGraph";
 import MitreHeatmap from "./pages/MitreHeatmap";
 import DeceptionManager from "./pages/DeceptionManager";
 import TriageQueue from "./pages/TriageQueue";
+import LateralMovement from "./pages/LateralMovement";
+import ExplainableAI from "./pages/ExplainableAI";
+import ThreatHunting from "./pages/ThreatHunting";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +51,9 @@ const App = () => (
                 <Route path="/analytics" element={<Analytics />} />
                 <Route path="/baselines" element={<Baselines />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/lateral" element={<LateralMovement />} />
+                <Route path="/explain" element={<ExplainableAI />} />
+                <Route path="/hunting" element={<ThreatHunting />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </main>

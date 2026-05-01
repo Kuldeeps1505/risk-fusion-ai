@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Shield, BarChart3, BookOpen, Settings, Home, Users, AlertTriangle, Activity, Zap, Radio, GitBranch, MessageSquare, Network, ListChecks, Grid3x3, Crosshair } from 'lucide-react';
+import { Shield, BarChart3, BookOpen, Settings, Home, Users, AlertTriangle, Activity, Zap, Radio, GitBranch, MessageSquare, Network, ListChecks, Grid3x3, Crosshair, Brain, Search, Share2 } from 'lucide-react';
 
 const navItems = [
   { label: 'Dashboard',   path: '/',           icon: Home,           desc: 'Overview' },
@@ -7,7 +7,10 @@ const navItems = [
   { label: 'Triage',      path: '/triage',     icon: ListChecks,     desc: 'Smart queue' },
   { label: 'Correlated',  path: '/correlated', icon: GitBranch,      desc: 'Kill-chain' },
   { label: 'Attack Graph',path: '/graph',      icon: Network,        desc: 'Visual graph' },
+  { label: 'Lateral Move',path: '/lateral',    icon: Share2,         desc: 'Entity graph' },
   { label: 'MITRE Matrix',path: '/mitre',      icon: Grid3x3,        desc: 'ATT&CK heatmap' },
+  { label: 'Threat Hunt', path: '/hunting',    icon: Search,         desc: 'Hunt workbench' },
+  { label: 'Explain AI',  path: '/explain',    icon: Brain,          desc: 'SHAP insights' },
   { label: 'Deception',   path: '/deception',  icon: Crosshair,      desc: 'Honeypots' },
   { label: 'SOC Chat',    path: '/chat',       icon: MessageSquare,  desc: 'AI analyst' },
   { label: 'Analytics',   path: '/analytics',  icon: BarChart3,      desc: 'Detection stats' },

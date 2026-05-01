@@ -811,3 +811,271 @@ export async function updateAgentConfig(params: { dry_run?: boolean; autonomous_
   if (params.autonomous_enabled !== undefined) p.set('autonomous_enabled', String(params.autonomous_enabled));
   return fetchJson(`/agent/config?${p}`, { method: 'PATCH' });
 }
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LATERAL MOVEMENT GRAPH
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type LateralGraphNode = {
+  id: string;
+  label: string;
+  type: 'user' | 'host' | 'ip' | 'data' | 'service';
+  color: string;
+  size: number;
+  risk: number;
+  is_pivot: boolean;
+  on_path: boolean;
+  data: Record<string, unknown>;
+};
+
+export type LateralGraphEdge = {
+  id: string;
+  source: string;
+  target: string;
+  type: string;
+  weight: number;
+  color: string;
+  width: number;
+  on_path: boolean;
+  actions: string[];
+  count: number;
+};
+
+export type LateralMovementResult = {
+  incident_id: string;
+  graph_stats: {
+    total_nodes: number;
+    total_edges: number;
+    nodes_by_type: Record<string, number>;
+    edges_by_type: Record<string, number>;
+    density: number;
+  };
+  suspicious_paths: {
+    path: string[];
+    path_length: number;
+    suspicion: number;
+    entry_point: string;
+    target: string;
+    description: string;
+    steps: { from: string; to: string; edge_type: string; weight: number; actions: string[]; count: number }[];
+  }[];
+  pivot_nodes: {
+    node: string;
+    type: string;
+    centrality: number;
+    pivot_score: number;
+    in_connections: number;
+    out_connections: number;
+    risk_score: number;
+    description: string;
+  }[];
+  attack_surface: { entry: string; data_asset: string; path_length: number; path: string[]; sensitivity: string }[];
+  suspicion_score: number;
+  visualization: { nodes: LateralGraphNode[]; edges: LateralGraphEdge[] };
+  method: string;
+  node_count: number;
+  edge_count: number;
+};
+
+export async function analyzeLateralMovement(params: {
+  incident_id?: string;
+  hours?: number;
+  limit?: number;
+}): Promise<LateralMovementResult> {
+  const p = new URLSearchParams();
+  if (params.incident_id) p.set('incident_id', params.incident_id);
+  if (params.hours)       p.set('hours', String(params.hours));
+  if (params.limit)       p.set('limit', String(params.limit));
+  return fetchJson<LateralMovementResult>(`/lateral/analyze?${p}`, { method: 'POST' });
+}
+
+export async function analyzeIncidentLateral(incidentId: string): Promise<LateralMovementResult> {
+  return fetchJson<LateralMovementResult>(`/lateral/analyze-incident/${encodeURIComponent(incidentId)}`, { method: 'POST' });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// EXPLAINABLE AI
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type ShapContribution = {
+  feature: string;
+  label: string;
+  value: number;
+  shap_raw?: number;
+  contribution: number;
+  direction: 'increases_risk' | 'decreases_risk';
+};
+
+export type ShapExplanation = {
+  event_id: string;
+  anomaly_score: number;
+  fidelity_score: number;
+  verdict: string;
+  explanation: string;
+  top_reasons: ShapContribution[];
+  all_contributions?: ShapContribution[];
+  counterfactual: {
+    description: string;
+    changed_features: { feature: string; from: number; to: number; pts_saved: number }[];
+    counterfactual_score: number | null;
+    counterfactual_verdict: string | null;
+  };
+  method: 'shap' | 'rule_based';
+};
+
+export async function explainEventShap(eventId: string): Promise<ShapExplanation> {
+  return fetchJson<ShapExplanation>(`/explain/event/${encodeURIComponent(eventId)}`);
+}
+
+export async function explainIncident(incidentId: string, limit = 10): Promise<{
+  incident_id: string;
+  explanations: { event_id: string; fidelity: number; action: string; user: string; explanation: ShapExplanation }[];
+  count: number;
+}> {
+  return fetchJson(`/explain/incident/${encodeURIComponent(incidentId)}?limit=${limit}`);
+}
+
+export async function getFeatureInfo(): Promise<{
+  features: { name: string; label: string; description: string; range: number[] }[];
+  shap_available: boolean;
+  model_type: string;
+}> {
+  return fetchJson('/explain/features');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// THREAT HUNTING WORKBENCH
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type HuntTemplate = {
+  hunt_id: string;
+  name: string;
+  description: string;
+  category: string;
+  mitre: string[];
+  tags: string[];
+  query_nl: string;
+  query_es: Record<string, unknown>;
+  builtin: boolean;
+  created_by: string;
+  created_at: string;
+  run_count: number;
+  last_hits: number;
+  last_run: string | null;
+};
+
+export type HuntResult = {
+  result_id: string;
+  hunt_id: string;
+  hunt_name: string;
+  category: string;
+  mitre: string[];
+  query_used: Record<string, unknown>;
+  hit_count: number;
+  total_hits: number;
+  events: Record<string, unknown>[];
+  summary: {
+    total: number;
+    by_severity: Record<string, number>;
+    by_action: Record<string, number>;
+    by_user: Record<string, number>;
+    top_ips: string[];
+    verdict: string;
+  };
+  run_at: string;
+  analyst: string;
+  question?: string;
+  explanation?: string;
+  method?: string;
+};
+
+export async function listHunts(category?: string, limit = 50): Promise<{ hunts: HuntTemplate[]; count: number }> {
+  const p = new URLSearchParams({ limit: String(limit) });
+  if (category) p.set('category', category);
+  return fetchJson(`/hunt/hunts?${p}`);
+}
+
+export async function getHunt(huntId: string): Promise<HuntTemplate> {
+  return fetchJson(`/hunt/hunts/${encodeURIComponent(huntId)}`);
+}
+
+export async function createHuntTemplate(params: {
+  name: string;
+  description: string;
+  query_nl: string;
+  category: string;
+  mitre?: string;
+  tags?: string;
+  created_by?: string;
+}): Promise<HuntTemplate> {
+  const p = new URLSearchParams({
+    name: params.name,
+    description: params.description,
+    query_nl: params.query_nl,
+    category: params.category,
+    mitre: params.mitre || '',
+    tags: params.tags || '',
+    created_by: params.created_by || 'analyst',
+  });
+  return fetchJson<HuntTemplate>(`/hunt/hunts?${p}`, { method: 'POST' });
+}
+
+export async function deleteHuntTemplate(huntId: string): Promise<{ deleted: boolean }> {
+  return fetchJson(`/hunt/hunts/${encodeURIComponent(huntId)}`, { method: 'DELETE' });
+}
+
+export async function runHunt(huntId: string, analyst = 'analyst', limit = 200): Promise<HuntResult> {
+  return fetchJson<HuntResult>(
+    `/hunt/run/${encodeURIComponent(huntId)}?analyst=${encodeURIComponent(analyst)}&limit=${limit}`,
+    { method: 'POST' }
+  );
+}
+
+export async function runNlHunt(question: string, analyst = 'analyst', limit = 200): Promise<HuntResult> {
+  return fetchJson<HuntResult>(
+    `/hunt/run-nl?question=${encodeURIComponent(question)}&analyst=${encodeURIComponent(analyst)}&limit=${limit}`,
+    { method: 'POST' }
+  );
+}
+
+export async function getHuntResults(huntId?: string, limit = 20): Promise<{ results: HuntResult[]; count: number }> {
+  const p = new URLSearchParams({ limit: String(limit) });
+  if (huntId) p.set('hunt_id', huntId);
+  return fetchJson(`/hunt/results?${p}`);
+}
+
+export async function getHuntStats(): Promise<{
+  total_hunts: number;
+  total_runs: number;
+  total_iocs: number;
+  categories: string[];
+  builtin_count: number;
+}> {
+  return fetchJson('/hunt/stats');
+}
+
+export async function getHuntCategories(): Promise<{ categories: string[] }> {
+  return fetchJson('/hunt/categories');
+}
+
+export async function addIoc(params: {
+  ioc_type: string;
+  value: string;
+  description?: string;
+  severity?: string;
+}): Promise<{ ioc_id: string; ioc_type: string; value: string }> {
+  const p = new URLSearchParams({
+    ioc_type: params.ioc_type,
+    value: params.value,
+    description: params.description || '',
+    severity: params.severity || 'HIGH',
+  });
+  return fetchJson(`/hunt/iocs?${p}`, { method: 'POST' });
+}
+
+export async function listIocs(iocType?: string): Promise<{ iocs: Record<string, unknown>[]; count: number }> {
+  const p = new URLSearchParams();
+  if (iocType) p.set('ioc_type', iocType);
+  return fetchJson(`/hunt/iocs?${p}`);
+}

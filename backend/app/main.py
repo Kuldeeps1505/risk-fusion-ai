@@ -3553,3 +3553,441 @@ async def get_integrations_status():
     except Exception as e:
         logger.error(f"Failed to fetch integrations status: {e}")
         raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# FEATURE: Graph-Based Lateral Movement Detection
+# ===========================================================================
+
+_lateral_graph = None
+
+def _get_lateral_graph():
+    global _lateral_graph
+    if _lateral_graph is None:
+        from app.lateral_movement_graph import LateralMovementGraph
+        _lateral_graph = LateralMovementGraph(es_client)
+    return _lateral_graph
+
+
+@app.post("/lateral/analyze", tags=["Lateral Movement"])
+async def analyze_lateral_movement(
+    incident_id: Optional[str] = Query(None, description="Correlated incident ID"),
+    hours: int = Query(24, description="Time window in hours"),
+    limit: int = Query(500, description="Max events to analyze"),
+):
+    """
+    Analyze events for lateral movement using NetworkX entity graph.
+    Builds user→host→data graph, detects pivot nodes and suspicious paths.
+    """
+    try:
+        engine = _get_lateral_graph()
+
+        # Fetch events
+        if incident_id:
+            # Get events for a specific correlated incident
+            try:
+                inc_resp = es_client.es.get(index="correlated-incidents", id=incident_id)
+                event_ids = inc_resp["_source"].get("event_ids", [])
+                events = []
+                for eid in event_ids[:limit]:
+                    try:
+                        ev = es_client.es.get(index=es_client.index, id=eid)
+                        events.append(ev["_source"])
+                    except Exception:
+                        pass
+            except Exception:
+                events = []
+        else:
+            # Use recent events
+            from datetime import timezone
+            cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
+            resp = es_client.es.search(
+                index=es_client.index,
+                body={
+                    "query": {"range": {"timestamp": {"gte": cutoff}}},
+                    "size": limit,
+                    "sort": [{"timestamp": {"order": "asc"}}],
+                }
+            )
+            events = [h["_source"] for h in resp["hits"]["hits"]]
+
+        if not events:
+            return {"error": "No events found", "suspicion_score": 0, "visualization": {"nodes": [], "edges": []}}
+
+        result = engine.detect_lateral_movement(events, incident_id=incident_id or "global")
+        return result
+
+    except Exception as e:
+        logger.error(f"Lateral movement analysis failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/lateral/graph/{incident_id}", tags=["Lateral Movement"])
+async def get_lateral_graph(incident_id: str):
+    """Get stored lateral movement graph for an incident."""
+    try:
+        engine = _get_lateral_graph()
+        try:
+            doc = es_client.es.get(index="lateral-movement-graphs", id=incident_id)
+            return doc["_source"]
+        except Exception:
+            raise HTTPException(404, detail=f"No graph found for incident {incident_id}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/lateral/analyze-incident/{incident_id}", tags=["Lateral Movement"])
+async def analyze_incident_lateral(incident_id: str):
+    """Analyze a specific correlated incident for lateral movement."""
+    try:
+        engine = _get_lateral_graph()
+
+        # Get incident events
+        try:
+            inc = es_client.es.get(index="correlated-incidents", id=incident_id)
+            event_ids = inc["_source"].get("event_ids", [])
+        except Exception:
+            raise HTTPException(404, detail=f"Incident {incident_id} not found")
+
+        events = []
+        for eid in event_ids[:200]:
+            try:
+                ev = es_client.es.get(index=es_client.index, id=eid)
+                events.append(ev["_source"])
+            except Exception:
+                pass
+
+        if not events:
+            return {"error": "No events found for incident", "suspicion_score": 0}
+
+        return engine.detect_lateral_movement(events, incident_id=incident_id)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Incident lateral analysis failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# FEATURE: Explainable AI — SHAP explanations endpoint
+# ===========================================================================
+
+@app.get("/explain/event/{event_id}", tags=["Explainability"])
+async def explain_event_shap(event_id: str):
+    """
+    Get SHAP-based explanation for why an event was flagged.
+    Returns top contributing features, counterfactual, and natural language explanation.
+    """
+    try:
+        # Fetch event
+        try:
+            doc = es_client.es.get(index=es_client.index, id=event_id)
+            event = doc["_source"]
+        except Exception:
+            raise HTTPException(404, detail=f"Event {event_id} not found")
+
+        # Run explanation
+        explanation = detector.explain_event(event)
+        return {"event_id": event_id, **explanation}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Explain event failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/explain/batch", tags=["Explainability"])
+async def explain_batch(
+    event_ids: List[str] = Query(..., description="List of event IDs to explain"),
+):
+    """Explain multiple events at once."""
+    results = []
+    for eid in event_ids[:20]:  # cap at 20
+        try:
+            doc = es_client.es.get(index=es_client.index, id=eid)
+            event = doc["_source"]
+            explanation = detector.explain_event(event)
+            results.append({"event_id": eid, **explanation})
+        except Exception as e:
+            results.append({"event_id": eid, "error": str(e)})
+    return {"explanations": results, "count": len(results)}
+
+
+@app.get("/explain/features", tags=["Explainability"])
+async def get_feature_info():
+    """
+    Get metadata about all detection features — labels, descriptions, ranges.
+    Used by the frontend to render the explanation panel.
+    """
+    return {
+        "features": [
+            {"name": "hour_sin",              "label": "Time of Day (sine)",          "description": "Circular encoding of hour — captures proximity of 23:00 and 01:00", "range": [-1, 1]},
+            {"name": "hour_cos",              "label": "Time of Day (cosine)",         "description": "Circular encoding of hour", "range": [-1, 1]},
+            {"name": "is_business_hours",     "label": "Outside Business Hours",       "description": "1 if event occurred outside 9am-5pm", "range": [0, 1]},
+            {"name": "is_weekend",            "label": "Weekend Activity",             "description": "1 if event occurred on Saturday or Sunday", "range": [0, 1]},
+            {"name": "severity_num",          "label": "Raw Severity Level",           "description": "0=LOW, 1=MEDIUM, 2=HIGH, 3=CRITICAL", "range": [0, 3]},
+            {"name": "is_external_ip",        "label": "External IP Address",          "description": "1 if source IP is not RFC1918 (internal)", "range": [0, 1]},
+            {"name": "threat_score",          "label": "IP Threat Intelligence Score", "description": "AbuseIPDB confidence score 0-100", "range": [0, 100]},
+            {"name": "is_new_ip",             "label": "IP Never Seen Before",         "description": "1 if this IP was looked up live (not cached)", "range": [0, 1]},
+            {"name": "bytes_log",             "label": "Data Volume Transferred",      "description": "Log-scaled bytes transferred (log1p / 20)", "range": [0, 1]},
+            {"name": "mitre_weight",          "label": "MITRE Technique Danger Level", "description": "Danger weight of the mapped MITRE technique (0-1)", "range": [0, 1]},
+            {"name": "ueba_score_norm",       "label": "UEBA Behavioural Deviation",   "description": "How much this user deviates from their baseline (0-100 normalized)", "range": [0, 1]},
+            {"name": "failed_login_flag",     "label": "Failed Login Action",          "description": "1 if action is failed_login", "range": [0, 1]},
+            {"name": "high_risk_action_flag", "label": "High-Risk Action Type",        "description": "1 if action is lateral_movement, privilege_escalation, data_export, or unauthorized_access", "range": [0, 1]},
+        ],
+        "shap_available": True,
+        "model_type": "IForest + ECOD ensemble",
+    }
+
+
+@app.get("/explain/incident/{incident_id}", tags=["Explainability"])
+async def explain_incident(incident_id: str, limit: int = Query(10)):
+    """
+    Explain the top events in a correlated incident.
+    Returns SHAP explanations for the highest-fidelity events.
+    """
+    try:
+        # Get incident
+        try:
+            inc = es_client.es.get(index="correlated-incidents", id=incident_id)
+            event_ids = inc["_source"].get("event_ids", [])
+        except Exception:
+            raise HTTPException(404, detail=f"Incident {incident_id} not found")
+
+        # Get top events by fidelity
+        events_with_explanations = []
+        for eid in event_ids[:limit]:
+            try:
+                doc = es_client.es.get(index=es_client.index, id=eid)
+                event = doc["_source"]
+                if event.get("fidelity_score", 0) > 30:
+                    explanation = detector.explain_event(event)
+                    events_with_explanations.append({
+                        "event_id":     eid,
+                        "fidelity":     event.get("fidelity_score", 0),
+                        "action":       event.get("action"),
+                        "user":         event.get("user"),
+                        "explanation":  explanation,
+                    })
+            except Exception:
+                pass
+
+        events_with_explanations.sort(key=lambda x: -x["fidelity"])
+
+        return {
+            "incident_id": incident_id,
+            "explanations": events_with_explanations,
+            "count": len(events_with_explanations),
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+# ===========================================================================
+# FEATURE: Threat Hunting Workbench
+# ===========================================================================
+
+_hunt_engine = None
+
+def _get_hunt_engine():
+    global _hunt_engine
+    if _hunt_engine is None:
+        from app.threat_hunting import ThreatHuntingEngine
+        from app.nl_query import NLQueryEngine
+        nl = NLQueryEngine()
+        _hunt_engine = ThreatHuntingEngine(es_client, nl_engine=nl)
+    return _hunt_engine
+
+
+@app.get("/hunt/hunts", tags=["Threat Hunting"])
+async def list_hunts(
+    category: Optional[str] = Query(None),
+    limit: int = Query(50),
+):
+    """List all saved hunt templates (built-in + custom)."""
+    try:
+        engine = _get_hunt_engine()
+        hunts = engine.list_hunts(category=category, limit=limit)
+        return {"hunts": hunts, "count": len(hunts)}
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/hunt/hunts/{hunt_id}", tags=["Threat Hunting"])
+async def get_hunt(hunt_id: str):
+    """Get a specific hunt template."""
+    try:
+        engine = _get_hunt_engine()
+        hunt = engine.get_hunt(hunt_id)
+        if not hunt:
+            raise HTTPException(404, detail=f"Hunt {hunt_id} not found")
+        return hunt
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/hunt/hunts", tags=["Threat Hunting"])
+async def create_hunt(
+    name: str = Query(...),
+    description: str = Query(""),
+    query_nl: str = Query(""),
+    category: str = Query("Custom"),
+    mitre: str = Query("", description="Comma-separated MITRE technique IDs"),
+    tags: str = Query("", description="Comma-separated tags"),
+    created_by: str = Query("analyst"),
+):
+    """Create a new hunt template."""
+    try:
+        engine = _get_hunt_engine()
+        hunt = engine.create_hunt(
+            name=name,
+            description=description,
+            query_nl=query_nl,
+            category=category,
+            mitre=[m.strip() for m in mitre.split(",") if m.strip()],
+            tags=[t.strip() for t in tags.split(",") if t.strip()],
+            created_by=created_by,
+        )
+        return hunt
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.delete("/hunt/hunts/{hunt_id}", tags=["Threat Hunting"])
+async def delete_hunt(hunt_id: str):
+    """Delete a custom hunt (cannot delete built-ins)."""
+    try:
+        engine = _get_hunt_engine()
+        deleted = engine.delete_hunt(hunt_id)
+        return {"deleted": deleted, "hunt_id": hunt_id}
+    except ValueError as e:
+        raise HTTPException(400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/hunt/run/{hunt_id}", tags=["Threat Hunting"])
+async def run_hunt(
+    hunt_id: str,
+    analyst: str = Query("analyst"),
+    limit: int = Query(200),
+):
+    """Execute a saved hunt and return results."""
+    try:
+        engine = _get_hunt_engine()
+        result = engine.run_hunt(hunt_id, analyst=analyst, limit=limit)
+        return result
+    except ValueError as e:
+        raise HTTPException(404, detail=str(e))
+    except Exception as e:
+        logger.error(f"Hunt run failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/hunt/run-nl", tags=["Threat Hunting"])
+async def run_nl_hunt(
+    question: str = Query(..., description="Natural language hunt query"),
+    analyst: str = Query("analyst"),
+    limit: int = Query(200),
+):
+    """
+    Run an ad-hoc hunt from a natural language question.
+    Example: 'failed logins from Russia in the last 7 days'
+    """
+    try:
+        engine = _get_hunt_engine()
+        result = engine.run_nl_hunt(question, analyst=analyst, limit=limit)
+        return result
+    except Exception as e:
+        logger.error(f"NL hunt failed: {e}")
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/hunt/results", tags=["Threat Hunting"])
+async def get_hunt_results(
+    hunt_id: Optional[str] = Query(None),
+    limit: int = Query(20),
+):
+    """Get historical hunt results."""
+    try:
+        engine = _get_hunt_engine()
+        results = engine.get_hunt_results(hunt_id=hunt_id, limit=limit)
+        return {"results": results, "count": len(results)}
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/hunt/stats", tags=["Threat Hunting"])
+async def get_hunt_stats():
+    """Get threat hunting statistics."""
+    try:
+        engine = _get_hunt_engine()
+        return engine.get_stats()
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/hunt/categories", tags=["Threat Hunting"])
+async def get_hunt_categories():
+    """Get available hunt categories."""
+    from app.threat_hunting import HUNT_CATEGORIES
+    return {"categories": HUNT_CATEGORIES}
+
+
+# IOC endpoints
+@app.post("/hunt/iocs", tags=["Threat Hunting"])
+async def add_ioc(
+    ioc_type: str = Query(..., description="ip, domain, hash, user, email"),
+    value: str = Query(...),
+    description: str = Query(""),
+    severity: str = Query("HIGH"),
+    source: str = Query("analyst"),
+):
+    """Add an Indicator of Compromise."""
+    try:
+        engine = _get_hunt_engine()
+        ioc = engine.add_ioc(ioc_type, value, description, severity, source)
+        return ioc
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.get("/hunt/iocs", tags=["Threat Hunting"])
+async def list_iocs(
+    ioc_type: Optional[str] = Query(None),
+    limit: int = Query(100),
+):
+    """List all active IOCs."""
+    try:
+        engine = _get_hunt_engine()
+        iocs = engine.list_iocs(ioc_type=ioc_type, limit=limit)
+        return {"iocs": iocs, "count": len(iocs)}
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@app.post("/hunt/iocs/match", tags=["Threat Hunting"])
+async def match_iocs_against_events(limit: int = Query(500)):
+    """Match recent events against all active IOCs."""
+    try:
+        engine = _get_hunt_engine()
+        from datetime import timezone
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        resp = es_client.es.search(
+            index=es_client.index,
+            body={"query": {"range": {"timestamp": {"gte": cutoff}}}, "size": limit}
+        )
+        events = [h["_source"] for h in resp["hits"]["hits"]]
+        matches = engine.match_iocs(events)
+        return {"matches": matches, "count": len(matches), "events_checked": len(events)}
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))

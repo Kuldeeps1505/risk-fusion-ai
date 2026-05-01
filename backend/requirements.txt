@@ -21,3 +21,9 @@ networkx>=3.0,<4.0
 reportlab>=4.0.0,<5.0.0
 
 
+
+# Kafka streaming
+kafka-python==2.0.2
+
+# Optional: AD/LDAP integration
+# python-ldap==3.4.4  # Uncomment if using AD integration
