@@ -65,6 +65,29 @@ class RiskFusionKafkaConsumer:
             'total_detected': 0,
             'incidents_created': 0
         }
+
+        # ── Step 5: Concept drift detector ───────────────────────────────────
+        try:
+            from app.drift_detector import DriftDetector
+            self._drift_detector = DriftDetector(es_client=self.es_client)
+
+            # Register callback: on drift → trigger conformal refit + log
+            def _on_drift(signals, status):
+                logger.warning(
+                    f"Concept drift detected on signals: {signals}. "
+                    f"Total drifts: {status['total_drifts']}. "
+                    f"Recommend retraining the fidelity model."
+                )
+                # Trigger conformal refit if detector has enough data
+                conformal = getattr(self.detector, "_conformal_scorer", None)
+                if conformal:
+                    conformal.fit_or_update(force=False)
+
+            self._drift_detector.on_drift(_on_drift)
+            logger.info("Concept drift detector initialized (ADWIN)")
+        except Exception as _drift_err:
+            self._drift_detector = None
+            logger.debug(f"Drift detector unavailable: {_drift_err}")
         
         # Graceful shutdown
         self.running = True
@@ -229,6 +252,20 @@ class RiskFusionKafkaConsumer:
             # Step 4: Count high-fidelity events
             high_fidelity = [e for e in enriched_events if e.get('fidelity_score', 0) >= 60]
             self.stats['total_detected'] += len(high_fidelity)
+
+            # ── Step 5: Concept drift detection ──────────────────────────────
+            if self._drift_detector is not None:
+                try:
+                    drift_result = self._drift_detector.update_batch(enriched_events)
+                    if drift_result["drift_detected"]:
+                        logger.warning(
+                            f"DRIFT: signals={drift_result['drifted_signals']} "
+                            f"after {drift_result['events_processed']} events — "
+                            f"retraining recommended"
+                        )
+                        self.stats['drift_events'] = self.stats.get('drift_events', 0) + 1
+                except Exception as _drift_err:
+                    logger.debug(f"Drift update failed: {_drift_err}")
             
             # Step 5: Trigger autonomous response for CRITICAL events
             critical_events = [e for e in enriched_events if e.get('verdict') == 'CRITICAL']

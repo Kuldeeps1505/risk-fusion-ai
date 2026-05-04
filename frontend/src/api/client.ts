@@ -1079,3 +1079,229 @@ export async function listIocs(iocType?: string): Promise<{ iocs: Record<string,
   if (iocType) p.set('ioc_type', iocType);
   return fetchJson(`/hunt/iocs?${p}`);
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// RAAD — Retrieval-Augmented Anomaly Detection
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type AttackPattern = {
+  pattern_id: string;
+  title: string;
+  actor: string;
+  severity: string;
+  mitre_ids: string[];
+  tags: string[];
+  source: string;
+};
+
+export type RaadMatchResult = {
+  event_id: string;
+  base_fidelity: number;
+  signature_boost: number;
+  raad_enhanced_fidelity: number;
+  matched_pattern_id: string | null;
+  matched_pattern_title: string | null;
+  matched_actor: string | null;
+  matched_similarity: number;
+  top_matches: { pattern_id: string; title: string; similarity: number; actor: string; severity: string }[];
+};
+
+export async function getRaadStatus(): Promise<{
+  ready: boolean;
+  total_patterns: number;
+  max_boost: number;
+  boost_threshold: number;
+}> {
+  return fetchJson('/raad/status');
+}
+
+export async function listAttackPatterns(limit = 50): Promise<{ count: number; patterns: AttackPattern[] }> {
+  return fetchJson(`/raad/patterns?limit=${limit}`);
+}
+
+export async function matchEventToPatterns(eventId: string): Promise<RaadMatchResult> {
+  return fetchJson(`/raad/match?event_id=${encodeURIComponent(eventId)}`, { method: 'POST' });
+}
+
+export async function seedKnowledgeBase(force = false): Promise<{ seeded: number }> {
+  return fetchJson(`/raad/seed?force=${force}`, { method: 'POST' });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ACTIVE LEARNING — Step 4
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type LabelCandidate = {
+  event_id: string;
+  timestamp: string;
+  action: string;
+  user: string;
+  source_ip: string;
+  verdict: string;
+  fidelity_score: number;
+  anomaly_score: number;
+  ueba_score: number;
+  mitre_technique: string;
+  mitre_tactic: string;
+  uncertainty: {
+    prediction_std: number;
+    vote_entropy: number;
+    combined: number;
+    committee_preds: number[];
+  };
+  ci_width: number;
+  uncertainty_level: string;
+  matched_pattern: string;
+  signature_boost: number;
+  labeling_priority: number;
+  reason: string;
+};
+
+export type NextToLabelResponse = {
+  committee_ready: boolean;
+  committee_size: number;
+  labeled_count: number;
+  candidates_found: number;
+  candidates: LabelCandidate[];
+  labeling_progress: {
+    labeled_so_far: number;
+    next_milestone: { at: number; description: string; remaining: number } | null;
+    committee_ready: boolean;
+    retrain_ready: boolean;
+  };
+  min_fidelity_filter: number;
+};
+
+export async function getNextToLabel(params: {
+  top_n?: number;
+  min_fidelity?: number;
+  exclude_labeled?: boolean;
+} = {}): Promise<NextToLabelResponse> {
+  const p = new URLSearchParams();
+  if (params.top_n)         p.set('top_n', String(params.top_n));
+  if (params.min_fidelity)  p.set('min_fidelity', String(params.min_fidelity));
+  if (params.exclude_labeled !== undefined) p.set('exclude_labeled', String(params.exclude_labeled));
+  return fetchJson<NextToLabelResponse>(`/feedback/next-to-label?${p}`);
+}
+
+export async function getCommitteeStatus(): Promise<{
+  committee_size: number;
+  committee_ready: boolean;
+  trained_on_labels: number;
+  current_labels: number;
+  labels_since_retrain: number;
+  min_labels_needed: number;
+  algorithm: string;
+}> {
+  return fetchJson('/feedback/committee-status');
+}
+
+export async function buildCommittee(): Promise<{ built: boolean; status: Record<string, unknown> }> {
+  return fetchJson('/feedback/build-committee', { method: 'POST' });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CONCEPT DRIFT DETECTION — Step 5
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type DriftDetectorState = {
+  window_size: number;
+  current_mean: number;
+  n_detections: number;
+  drift_detected: boolean;
+  delta: number;
+};
+
+export type DriftStatus = {
+  available: boolean;
+  events_processed: number;
+  total_drifts: number;
+  last_drift_at: string | null;
+  delta: number;
+  detector_states: Record<string, DriftDetectorState>;
+  recent_drift_events: { detected_at: string; signal: string; window_mean: number; window_size: number }[];
+  algorithm: string;
+  signals_monitored: string[];
+};
+
+export async function getDriftStatus(): Promise<DriftStatus> {
+  return fetchJson<DriftStatus>('/drift/status');
+}
+
+export async function getDriftHistory(limit = 50): Promise<{
+  in_memory_events: Record<string, unknown>[];
+  es_events: Record<string, unknown>[];
+  total_drifts: number;
+}> {
+  return fetchJson(`/drift/history?limit=${limit}`);
+}
+
+export async function simulateDrift(params: {
+  n_normal?: number;
+  n_drifted?: number;
+  normal_mean?: number;
+  drifted_mean?: number;
+}): Promise<{
+  drift_detected: boolean;
+  detection_at_event: number | null;
+  events_until_detection: number | null;
+  note: string;
+}> {
+  const p = new URLSearchParams();
+  if (params.n_normal)     p.set('n_normal', String(params.n_normal));
+  if (params.n_drifted)    p.set('n_drifted', String(params.n_drifted));
+  if (params.normal_mean)  p.set('normal_mean', String(params.normal_mean));
+  if (params.drifted_mean) p.set('drifted_mean', String(params.drifted_mean));
+  return fetchJson(`/drift/simulate?${p}`, { method: 'POST' });
+}
+
+export async function resetDriftDetector(): Promise<{ reset: boolean }> {
+  return fetchJson('/drift/reset', { method: 'POST' });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PLAYBOOK JUDGE — Stage 4 (LLM-as-Judge)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export type JudgeEvaluation = {
+  quality_score: number;
+  recommendation: 'approve' | 'revise' | 'reject';
+  critical_gaps: string[];
+  dangerous_steps: string[];
+  regulatory_missing: string[];
+  sequencing_issues: string[];
+  irreversible_actions: string[];
+  judge_reasoning: string;
+  raw_judge_response: string;
+  parse_method: 'json' | 'rule_based';
+};
+
+export type JudgeResult = {
+  incident_id?: string;
+  judge_evaluation: JudgeEvaluation;
+  playbook_judged?: string;
+  revised_playbook: string | null;
+  auto_revised: boolean;
+};
+
+export async function judgePlaybook(incidentId: string, autoRevise = false): Promise<JudgeResult> {
+  return fetchJson<JudgeResult>(
+    `/playbook/judge?incident_id=${encodeURIComponent(incidentId)}&auto_revise=${autoRevise}`,
+    { method: 'POST' }
+  );
+}
+
+export async function judgePlaybookText(params: {
+  playbook_text: string;
+  severity?: string;
+  mitre_ids?: string;
+  auto_revise?: boolean;
+}): Promise<JudgeResult> {
+  const p = new URLSearchParams({
+    playbook_text: params.playbook_text,
+    severity:      params.severity || 'HIGH',
+    mitre_ids:     params.mitre_ids || 'T1078,T1041',
+    auto_revise:   String(params.auto_revise || false),
+  });
+  return fetchJson<JudgeResult>(`/playbook/judge-text?${p}`, { method: 'POST' });
+}

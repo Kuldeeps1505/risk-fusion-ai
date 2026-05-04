@@ -25,5 +25,15 @@ reportlab>=4.0.0,<5.0.0
 # Kafka streaming
 kafka-python==2.0.2
 
+# Phase 3 upgrades
+# Step 1: SecBERT MITRE mapping
+transformers>=4.40.0
+sentence-transformers>=2.7.0
+# Step 2: Conformal prediction uncertainty quantification
+mapie>=1.4.0
+# Step 4: Active learning (XGBoost committee)
+xgboost>=2.0.0,<4.0.0
+# Step 5: Concept drift detection (pure Python ADWIN — no river needed)
+
 # Optional: AD/LDAP integration
 # python-ldap==3.4.4  # Uncomment if using AD integration

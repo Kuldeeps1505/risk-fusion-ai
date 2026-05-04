@@ -210,8 +210,28 @@ class SimpleDetector:
         self._xgb_min_samples = 100     # train once we have this many labeled events
         self._try_load_xgb_model()
 
-        # ── Upgrade 6: NLP MITRE mapper ───────────────────────────────────────
-        self._mitre_mapper = MitreTfidfMapper(self.MITRE_MAP)
+        # ── Step 2: Conformal prediction scorer (uncertainty quantification) ──
+        try:
+            from app.conformal_fidelity import ConformalFidelityScorer
+            self._conformal_scorer = ConformalFidelityScorer(self)
+            logger.info("Conformal fidelity scorer initialized")
+        except Exception as _conf_err:
+            self._conformal_scorer = None
+            logger.debug(f"Conformal scorer unavailable: {_conf_err}")
+
+        # ── Step 3: RAAD — Retrieval-Augmented Anomaly Detection ─────────────
+        # Initialized lazily on first enrich_events call (needs es_client)
+        self._raad_engine = None
+
+    # ── Upgrade 7: SecBERT MITRE mapper (replaces TF-IDF) ────────────────
+        try:
+            from app.mitre_bert_mapper import MitreBertMapper
+            self._mitre_mapper = MitreBertMapper(self.MITRE_MAP)
+            logger.info("SecBERT MITRE mapper loaded")
+        except Exception as e:
+            logger.warning(f"SecBERT mapper unavailable, using TF-IDF: {e}")
+            self._mitre_mapper = MitreTfidfMapper(self.MITRE_MAP)
+
 
         logger.info("SimpleDetector initialized — IForest+ECOD ensemble, XGBoost fidelity, NLP MITRE")
     
@@ -438,6 +458,25 @@ class SimpleDetector:
 
         # NLP similarity match
         return self._mitre_mapper.map(action)
+
+    def init_raad(self, es_client) -> bool:
+        """
+        Initialize RAAD engine with ES client.
+        Called from main.py after app startup so ES is available.
+
+        Returns:
+            True if RAAD initialized successfully
+        """
+        try:
+            from app.raad_engine import RAAdEngine
+            bert_mapper = getattr(self, '_mitre_mapper', None)
+            self._raad_engine = RAAdEngine(es_client, bert_mapper=bert_mapper)
+            logger.info("RAAD engine initialized")
+            return True
+        except Exception as e:
+            logger.warning(f"RAAD init failed: {e}")
+            self._raad_engine = None
+            return False
 
     # ── Upgrade 5: XGBoost Fidelity Scoring ──────────────────────────────────
 
@@ -942,6 +981,29 @@ class SimpleDetector:
             event['fidelity_method'] = fidelity_method
             event['verdict']         = self.classify_severity(fidelity)
 
+            # ── Step 2: Conformal prediction interval ─────────────────────────
+            if self._conformal_scorer is not None:
+                try:
+                    # Pass helper fields so conformal scorer can build feature vector
+                    event['_mitre_weight'] = mitre['weight']
+                    event['_source_rel']   = source_rel
+                    event['_is_external']  = _is_ext(event.get('source_ip'))
+                    ci = self._conformal_scorer.score(event)
+                    event['confidence_interval_low']   = ci.interval_low
+                    event['confidence_interval_high']  = ci.interval_high
+                    event['confidence_interval_width'] = ci.interval_width
+                    event['uncertainty_level']         = ci.uncertainty_level
+                    event['force_tier2']               = ci.force_tier2
+                    event['ci_method']                 = ci.method
+                except Exception as _ci_err:
+                    logger.debug(f"Conformal scoring failed for event: {_ci_err}")
+                    event['confidence_interval_low']   = max(0.0, fidelity - 15.0)
+                    event['confidence_interval_high']  = min(100.0, fidelity + 15.0)
+                    event['confidence_interval_width'] = 30.0
+                    event['uncertainty_level']         = 'medium'
+                    event['force_tier2']               = False
+                    event['ci_method']                 = 'fallback'
+
             # Accumulate training data for XGBoost (stores helper fields temporarily)
             self._xgb_training_buffer.append({
                 **event,
@@ -953,6 +1015,26 @@ class SimpleDetector:
                     mitre['weight'], source_rel
                 )[0],
             })
+
+            # ── Step 3: RAAD signature boost ──────────────────────────────────
+            if self._raad_engine is not None:
+                try:
+                    event = self._raad_engine.enrich_event(event)
+                    # If RAAD found a strong match, upgrade the fidelity score
+                    boost = float(event.get('signature_boost', 0))
+                    if boost > 0:
+                        old_fidelity = event['fidelity_score']
+                        event['fidelity_score'] = round(
+                            min(100.0, old_fidelity + boost), 2
+                        )
+                        # Re-classify verdict with boosted score
+                        event['verdict'] = self.classify_severity(event['fidelity_score'])
+                        logger.debug(
+                            f"RAAD: {old_fidelity} + {boost} = {event['fidelity_score']} "
+                            f"({event.get('matched_pattern_title', '')})"
+                        )
+                except Exception as _raad_err:
+                    logger.debug(f"RAAD enrichment failed: {_raad_err}")
 
             enriched.append(event)
 

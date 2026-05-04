@@ -492,19 +492,62 @@ class ResponseAgent:
         
         # Tier 1: Autonomous (fidelity ≥ 90 + CRITICAL)
         if fidelity >= 90 and verdict == "CRITICAL" and confidence >= 0.9 and self.autonomous_enabled:
-            source_ip = incident.get("source_ip")
-            if source_ip:
+            # ── Conformal safety gate ─────────────────────────────────────────
+            # If the fidelity model is uncertain (wide interval), force Tier 2
+            # even when the point estimate qualifies for autonomous action.
+            force_tier2 = incident.get("force_tier2", False)
+            interval_width = incident.get("confidence_interval_width", 0)
+            if force_tier2:
+                logger.info(
+                    f"Incident {incident_id}: fidelity={fidelity} qualifies for Tier 1 "
+                    f"but conformal interval width={interval_width:.1f} — forcing Tier 2"
+                )
+                # Fall through to Tier 2 block below by adding to proposed_actions
+                user = incident.get("user")
+                source_ip = incident.get("source_ip")
+                if source_ip:
+                    proposed_actions.append({
+                        "action_type": "block_ip",
+                        "target": source_ip,
+                        "reasoning": (
+                            f"Fidelity {fidelity} (CRITICAL) but prediction interval "
+                            f"width={interval_width:.1f} is too wide for autonomous action"
+                        ),
+                        "risk_level": "low",
+                        "reversible": True,
+                        "blast_radius": "single_ip",
+                        "uncertainty_forced": True,
+                    })
+                if user:
+                    proposed_actions.append({
+                        "action_type": "disable_account",
+                        "target": user,
+                        "reasoning": (
+                            f"Fidelity {fidelity} (CRITICAL) but high uncertainty "
+                            f"(interval width={interval_width:.1f}) — requires approval"
+                        ),
+                        "risk_level": "medium",
+                        "reversible": True,
+                        "blast_radius": "single_user",
+                        "uncertainty_forced": True,
+                    })
+            else:
+                # Confident prediction — proceed autonomously
+                source_ip = incident.get("source_ip")
+                if source_ip:
+                    autonomous_actions.append({
+                        "action_type": "block_ip",
+                        "target": source_ip,
+                        "reasoning": (
+                            f"Fidelity {fidelity}, CRITICAL verdict, confidence {confidence:.0%}, "
+                            f"interval width={interval_width:.1f} (low uncertainty)"
+                        ),
+                    })
                 autonomous_actions.append({
-                    "action_type": "block_ip",
-                    "target": source_ip,
-                    "reasoning": f"Fidelity {fidelity}, CRITICAL verdict, confidence {confidence:.0%}"
+                    "action_type": "send_alert",
+                    "target": "security-team@corp.com",
+                    "reasoning": f"CRITICAL incident detected: {incident_id}",
                 })
-            
-            autonomous_actions.append({
-                "action_type": "send_alert",
-                "target": "security-team@corp.com",
-                "reasoning": f"CRITICAL incident detected: {incident_id}"
-            })
         
         # Tier 2: Propose + Approve (medium confidence or medium blast radius)
         elif fidelity >= 60 and verdict in ["HIGH", "CRITICAL"]:

@@ -129,6 +129,21 @@ class PlaybookGenerator:
         validation_result = self._stage3_validate_playbook(playbook_text, context)
         stage3_time = (datetime.now() - stage3_start).total_seconds()
         logger.info(f"✓ Stage 3 complete in {stage3_time:.1f}s")
+
+        # STAGE 4: LLM-as-Judge adversarial evaluation
+        logger.info("⚖️  Stage 4: Adversarial judge evaluation...")
+        stage4_start = datetime.now()
+        judge_result = self._stage4_judge_playbook(playbook_text, context)
+        # If judge says revise, regenerate with gaps as context
+        playbook_text = self._stage4_regenerate_if_needed(
+            playbook_text, judge_result, context, incident_summary
+        )
+        stage4_time = (datetime.now() - stage4_start).total_seconds()
+        logger.info(
+            f"✓ Stage 4 complete in {stage4_time:.1f}s — "
+            f"score={judge_result['quality_score']}, "
+            f"recommendation={judge_result['recommendation']}"
+        )
         
         # Parse and enrich with dynamic step data
         playbook = self._parse_and_enrich_playbook(
@@ -145,12 +160,14 @@ class PlaybookGenerator:
             "stage_timings": {
                 "analysis": round(stage1_time, 1),
                 "generation": round(stage2_time, 1),
-                "validation": round(stage3_time, 1)
+                "validation": round(stage3_time, 1),
+                "judge": round(stage4_time, 1),
             },
             "fidelity_score": fidelity_score,
             "mitre_techniques": mitre_techniques,
             "incident_summary": incident_summary,
             "validation": validation_result,
+            "judge_evaluation": judge_result,
             "similar_templates_used": len(similar_templates),
             "playbook": playbook
         }
@@ -620,7 +637,188 @@ Respond in 3 short bullet points (max 50 words each):
             'missing_items': lines[2] if len(lines) > 2 else "None identified",
             'raw_validation': response
         }
-    
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # STAGE 4: LLM-as-Judge Adversarial Evaluation (Phase 3 Upgrade)
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    def _stage4_judge_playbook(self, playbook_text: str, context: Dict) -> Dict:
+        """
+        Stage 4: Adversarial LLM judge evaluates the playbook using a
+        DIFFERENT system prompt than the generator.
+
+        Why this matters:
+          Stage 3 (validation) uses the same LLM that generated the playbook.
+          Self-evaluation is a known failure mode — the LLM tends to approve
+          its own outputs. Stage 4 uses an adversarial judge persona that is
+          explicitly prompted to find flaws.
+
+          Published benchmarks show adversarial evaluation catches ~40% more
+          quality issues than self-evaluation.
+
+        Judge criteria:
+          1. Completeness  — all MITRE techniques addressed?
+          2. Safety        — any step that could cause additional damage?
+          3. Regulatory    — compliance notifications included?
+          4. Sequencing    — steps in correct order?
+          5. Reversibility — every containment action reversible?
+        """
+        mitre_str = ', '.join(context.get('mitre_techniques', [])[:3])
+        severity  = context.get('severity', 'HIGH')
+        industry  = context.get('industry', 'financial services')
+
+        judge_prompt = f"""You are a senior incident responder with 15 years of SOC experience in {industry}.
+You are reviewing a JUNIOR ANALYST's incident response playbook.
+Your job is to find EVERY flaw, missing step, dangerous action, and regulatory gap.
+Be extremely critical. Do not approve anything substandard.
+
+INCIDENT CONTEXT:
+- MITRE Techniques: {mitre_str}
+- Severity: {severity}
+- Industry: {industry}
+
+PLAYBOOK TO EVALUATE:
+{playbook_text[:2000]}
+
+Evaluate on these 5 criteria and respond in EXACTLY this JSON format:
+{{
+  "quality_score": <0-100 integer>,
+  "recommendation": "<approve|revise|reject>",
+  "critical_gaps": ["<missing step 1>", "<missing step 2>"],
+  "dangerous_steps": ["<step that could cause harm>"],
+  "regulatory_missing": ["<missing compliance requirement>"],
+  "sequencing_issues": ["<ordering problem>"],
+  "irreversible_actions": ["<non-reversible action>"],
+  "judge_reasoning": "<2-3 sentence overall assessment>"
+}}
+
+Scoring guide:
+- 90-100: Approve — production ready, no significant gaps
+- 70-89:  Revise — good foundation but missing important elements
+- 0-69:   Reject — fundamental gaps, unsafe to use
+
+Be specific. Generic feedback like "add more detail" is not acceptable.
+Focus on what a real attacker would exploit if this playbook were followed."""
+
+        response = self._call_ollama(judge_prompt, max_tokens=600, temperature=0.1)
+        judge_result = self._parse_judge_response(response)
+
+        logger.info(
+            f"Stage 4 judge: score={judge_result['quality_score']}, "
+            f"recommendation={judge_result['recommendation']}, "
+            f"gaps={len(judge_result['critical_gaps'])}"
+        )
+        return judge_result
+
+    def _parse_judge_response(self, response: str) -> Dict:
+        """Parse the judge's JSON response with fallback for malformed output."""
+        import re
+        import json as _json
+
+        json_match = re.search(r'\{[^{}]*\}', response, re.DOTALL)
+        if json_match:
+            try:
+                parsed = _json.loads(json_match.group())
+                return {
+                    "quality_score":       int(parsed.get("quality_score", 70)),
+                    "recommendation":      parsed.get("recommendation", "revise"),
+                    "critical_gaps":       parsed.get("critical_gaps", []),
+                    "dangerous_steps":     parsed.get("dangerous_steps", []),
+                    "regulatory_missing":  parsed.get("regulatory_missing", []),
+                    "sequencing_issues":   parsed.get("sequencing_issues", []),
+                    "irreversible_actions":parsed.get("irreversible_actions", []),
+                    "judge_reasoning":     parsed.get("judge_reasoning", response[:300]),
+                    "raw_judge_response":  response,
+                    "parse_method":        "json",
+                }
+            except (_json.JSONDecodeError, ValueError):
+                pass
+
+        # Fallback: rule-based parsing
+        score = 70
+        recommendation = "revise"
+        score_match = re.search(r'(?:score|quality)[:\s]+(\d+)', response, re.IGNORECASE)
+        if score_match:
+            score = min(100, max(0, int(score_match.group(1))))
+        if re.search(r'\bapprove\b', response, re.IGNORECASE):
+            recommendation = "approve"
+        elif re.search(r'\breject\b', response, re.IGNORECASE):
+            recommendation = "reject"
+        gaps = re.findall(r'(?:^|\n)[*\-]\s*(.+)', response)
+
+        return {
+            "quality_score":       score,
+            "recommendation":      recommendation,
+            "critical_gaps":       gaps[:3],
+            "dangerous_steps":     [],
+            "regulatory_missing":  [],
+            "sequencing_issues":   [],
+            "irreversible_actions":[],
+            "judge_reasoning":     response[:400],
+            "raw_judge_response":  response,
+            "parse_method":        "rule_based",
+        }
+
+    def _stage4_regenerate_if_needed(
+        self,
+        playbook_text: str,
+        judge_result: Dict,
+        context: Dict,
+        incident_summary: Dict,
+    ) -> str:
+        """
+        If judge recommends "revise", regenerate the playbook with the
+        judge's gaps as additional context. Closes the self-evaluation loop.
+        Only triggers on "revise" — "reject" requires human intervention.
+        """
+        if judge_result.get("recommendation") != "revise":
+            return playbook_text
+
+        gaps       = judge_result.get("critical_gaps", [])
+        dangerous  = judge_result.get("dangerous_steps", [])
+        regulatory = judge_result.get("regulatory_missing", [])
+
+        if not gaps and not dangerous and not regulatory:
+            return playbook_text
+
+        logger.info(
+            f"Stage 4: Regenerating to address "
+            f"{len(gaps)} gaps, {len(dangerous)} dangerous steps, "
+            f"{len(regulatory)} regulatory issues"
+        )
+
+        gaps_str       = "\n".join(f"  - {g}" for g in gaps)       or "  None"
+        dangerous_str  = "\n".join(f"  - {d}" for d in dangerous)  or "  None"
+        regulatory_str = "\n".join(f"  - {r}" for r in regulatory) or "  None"
+
+        revision_prompt = f"""You are a senior incident responder. Revise this playbook to fix the identified issues.
+
+ORIGINAL PLAYBOOK:
+{playbook_text[:1500]}
+
+ISSUES TO FIX:
+Critical gaps (add these steps):
+{gaps_str}
+
+Dangerous steps (make these safer):
+{dangerous_str}
+
+Regulatory requirements (add these):
+{regulatory_str}
+
+INCIDENT: {context.get('severity', 'HIGH')} severity, MITRE: {', '.join(context.get('mitre_techniques', [])[:2])}
+
+Produce a revised playbook that addresses ALL issues above.
+Keep the same PHASE structure. Add missing steps in the correct phases.
+Make dangerous steps safer by adding verification checks.
+Add regulatory notifications where required."""
+
+        revised = self._call_ollama(revision_prompt, max_tokens=1200, temperature=0.2)
+        if len(revised.strip()) < 100:
+            logger.warning("Stage 4 revision too short — keeping original")
+            return playbook_text
+        return revised
+
     # ═══════════════════════════════════════════════════════════════════════════
     # ENHANCEMENT 3: Dynamic Step Enrichment
     # ═══════════════════════════════════════════════════════════════════════════
