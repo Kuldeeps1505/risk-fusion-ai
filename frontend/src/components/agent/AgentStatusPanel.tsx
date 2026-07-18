@@ -42,14 +42,16 @@ export function AgentStatusPanel({ incidentId }: AgentStatusPanelProps) {
       setError(null);
 
       const [actionsData, proposalsData] = await Promise.all([
-        getAgentActions({ incident_id: incidentId, limit: 20 }),
-        getProposals({ incident_id: incidentId, status: 'pending' })
+        getAgentActions({ incident_id: incidentId, limit: 20 }).catch(() => ({ actions: [], count: 0 })),
+        getProposals({ incident_id: incidentId, status: 'pending' }).catch(() => ({ proposals: [], count: 0, status_filter: 'pending' }))
       ]);
 
       setActions(actionsData.actions);
       setProposals(proposalsData.proposals);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load agent data');
+      // Silently fail — agent may not have acted on this incident yet
+      setActions([]);
+      setProposals([]);
     } finally {
       setLoading(false);
     }

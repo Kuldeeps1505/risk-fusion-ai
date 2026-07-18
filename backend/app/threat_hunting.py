@@ -358,7 +358,7 @@ class ThreatHuntingEngine:
         # Execute query against events index
         try:
             resp = self.es.search(
-                index=self.es_client.index,
+                index=self.es_client.index_name,
                 body={
                     "query": query_es,
                     "size":  limit,
@@ -442,7 +442,7 @@ class ThreatHuntingEngine:
 
         try:
             resp = self.es.search(
-                index=self.es_client.index,
+                index=self.es_client.index_name,
                 body={
                     "query": query_es,
                     "size":  limit,

@@ -491,7 +491,7 @@ Answer (be specific, use the numbers above, flag anything suspicious):"""
                     "stream": True,
                     "options": {"temperature": 0.2, "num_predict": 500},
                 },
-                timeout=10,
+                timeout=120,   # 2 minutes — Mistral on CPU can take 60-90s
                 stream=True,
             )
             resp.raise_for_status()
@@ -516,6 +516,9 @@ Answer (be specific, use the numbers above, flag anything suspicious):"""
         except requests.exceptions.ConnectionError:
             # Ollama not running — answer from context only
             yield self._fallback_answer(question, context, intent)
+        except (requests.exceptions.Timeout, requests.exceptions.ReadTimeout):
+            # Ollama too slow — return what we have from ES context
+            yield self._fallback_answer(question, context, intent) + "\n\n(Note: Ollama timed out — showing data-only answer. Try a smaller model like llama3.2:1b for faster responses.)"
         except Exception as e:
             logger.error(f"SOC assistant error: {e}")
             yield f"Error generating response: {e}"

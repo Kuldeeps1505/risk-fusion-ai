@@ -1414,7 +1414,7 @@ async def match_event_to_patterns(event_id: str = Query(...)):
 
         # Fetch event
         try:
-            doc = es_client.es.get(index=es_client.index, id=event_id)
+            doc = es_client.es.get(index=es_client.index_name, id=event_id)
             event = doc["_source"]
         except Exception:
             raise HTTPException(404, detail=f"Event {event_id} not found")
@@ -3896,7 +3896,11 @@ async def get_action_log(
         
         result = es_client.es.search(
             index=response_agent.executor.action_log_index,
-            body={"query": query, "size": limit, "sort": [{"executed_at": "desc"}]}
+            body={
+                "query": query,
+                "size": limit,
+                "sort": [{"_id": "desc"}]   # safe sort — executed_at may not be mapped
+            }
         )
         
         actions = [hit["_source"] for hit in result["hits"]["hits"]]
@@ -4093,7 +4097,7 @@ async def analyze_lateral_movement(
                 events = []
                 for eid in event_ids[:limit]:
                     try:
-                        ev = es_client.es.get(index=es_client.index, id=eid)
+                        ev = es_client.es.get(index=es_client.index_name, id=eid)
                         events.append(ev["_source"])
                     except Exception:
                         pass
@@ -4104,7 +4108,7 @@ async def analyze_lateral_movement(
             from datetime import timezone
             cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
             resp = es_client.es.search(
-                index=es_client.index,
+                index=es_client.index_name,
                 body={
                     "query": {"range": {"timestamp": {"gte": cutoff}}},
                     "size": limit,
@@ -4114,7 +4118,19 @@ async def analyze_lateral_movement(
             events = [h["_source"] for h in resp["hits"]["hits"]]
 
         if not events:
-            return {"error": "No events found", "suspicion_score": 0, "visualization": {"nodes": [], "edges": []}}
+            return {
+                "error": "No events found in the selected time window",
+                "incident_id": incident_id or "global",
+                "graph_stats": {"total_nodes": 0, "total_edges": 0, "nodes_by_type": {}, "edges_by_type": {}, "density": 0},
+                "suspicious_paths": [],
+                "pivot_nodes": [],
+                "attack_surface": [],
+                "suspicion_score": 0.0,
+                "visualization": {"nodes": [], "edges": []},
+                "method": "none",
+                "node_count": 0,
+                "edge_count": 0,
+            }
 
         result = engine.detect_lateral_movement(events, incident_id=incident_id or "global")
         return result
@@ -4156,7 +4172,7 @@ async def analyze_incident_lateral(incident_id: str):
         events = []
         for eid in event_ids[:200]:
             try:
-                ev = es_client.es.get(index=es_client.index, id=eid)
+                ev = es_client.es.get(index=es_client.index_name, id=eid)
                 events.append(ev["_source"])
             except Exception:
                 pass
@@ -4186,7 +4202,7 @@ async def explain_event_shap(event_id: str):
     try:
         # Fetch event
         try:
-            doc = es_client.es.get(index=es_client.index, id=event_id)
+            doc = es_client.es.get(index=es_client.index_name, id=event_id)
             event = doc["_source"]
         except Exception:
             raise HTTPException(404, detail=f"Event {event_id} not found")
@@ -4210,7 +4226,7 @@ async def explain_batch(
     results = []
     for eid in event_ids[:20]:  # cap at 20
         try:
-            doc = es_client.es.get(index=es_client.index, id=eid)
+            doc = es_client.es.get(index=es_client.index_name, id=eid)
             event = doc["_source"]
             explanation = detector.explain_event(event)
             results.append({"event_id": eid, **explanation})
@@ -4264,7 +4280,7 @@ async def explain_incident(incident_id: str, limit: int = Query(10)):
         events_with_explanations = []
         for eid in event_ids[:limit]:
             try:
-                doc = es_client.es.get(index=es_client.index, id=eid)
+                doc = es_client.es.get(index=es_client.index_name, id=eid)
                 event = doc["_source"]
                 if event.get("fidelity_score", 0) > 30:
                     explanation = detector.explain_event(event)
@@ -4485,7 +4501,7 @@ async def match_iocs_against_events(limit: int = Query(500)):
         from datetime import timezone
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
         resp = es_client.es.search(
-            index=es_client.index,
+            index=es_client.index_name,
             body={"query": {"range": {"timestamp": {"gte": cutoff}}}, "size": limit}
         )
         events = [h["_source"] for h in resp["hits"]["hits"]]

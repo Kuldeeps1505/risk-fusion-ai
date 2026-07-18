@@ -6,7 +6,7 @@ import {
 import { toast } from 'sonner';
 import { getStats, getUebaBaseline, exportEvents, getStoredUebaBaseline, rebuildUebaBaselines, getPeerDeviation, clusterUsers } from '@/api/client';
 import type { UebaBaselineResponse } from '@/api/client';
-import { Search, RefreshCw, Download, AlertTriangle, Shield, Clock, Globe, Activity, Database, Zap } from 'lucide-react';
+import { Search, RefreshCw, Download, AlertTriangle, Shield, Clock, Globe, Activity, Database, Zap, Users } from 'lucide-react';
 
 const chartStyle = {
   background: 'hsl(222, 25%, 8%)',

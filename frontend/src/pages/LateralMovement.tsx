@@ -102,8 +102,8 @@ export default function LateralMovement() {
   const [error, setError]           = useState('');
 
   const W = 900, H = 560;
-  const nodes = result?.visualization.nodes || [];
-  const edges = result?.visualization.edges || [];
+  const nodes = result?.visualization?.nodes || [];
+  const edges = result?.visualization?.edges || [];
   const positions = useForceGraph(nodes, edges, W, H);
 
   const load = useCallback(async () => {
@@ -176,11 +176,11 @@ export default function LateralMovement() {
       {result && (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {[
-            { label: 'Suspicion Score', value: `${result.suspicion_score}%`, color: suspicionColor(result.suspicion_score) },
-            { label: 'Nodes', value: result.node_count },
-            { label: 'Edges', value: result.edge_count },
-            { label: 'Suspicious Paths', value: result.suspicious_paths.length },
-            { label: 'Pivot Nodes', value: result.pivot_nodes.length },
+            { label: 'Suspicion Score', value: `${result.suspicion_score ?? 0}%`, color: suspicionColor(result.suspicion_score ?? 0) },
+            { label: 'Nodes', value: result.node_count ?? 0 },
+            { label: 'Edges', value: result.edge_count ?? 0 },
+            { label: 'Suspicious Paths', value: (result.suspicious_paths ?? []).length },
+            { label: 'Pivot Nodes', value: (result.pivot_nodes ?? []).length },
           ].map(s => (
             <Card key={s.label} className="bg-card border-border">
               <CardContent className="p-4">
@@ -377,10 +377,10 @@ export default function LateralMovement() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 max-h-64 overflow-y-auto">
-              {result?.suspicious_paths.length === 0 && (
+              {(result?.suspicious_paths ?? []).length === 0 && (
                 <p className="text-xs text-muted-foreground">No suspicious paths detected</p>
               )}
-              {result?.suspicious_paths.slice(0, 6).map((path, i) => (
+              {(result?.suspicious_paths ?? []).slice(0, 6).map((path, i) => (
                 <div key={i} className="border border-border rounded p-2 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono text-muted-foreground">Path {i + 1}</span>
@@ -405,13 +405,13 @@ export default function LateralMovement() {
           </Card>
 
           {/* Pivot nodes */}
-          {result && result.pivot_nodes.length > 0 && (
+          {result && (result.pivot_nodes ?? []).length > 0 && (
             <Card className="bg-card border-border">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">Pivot Nodes</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {result.pivot_nodes.slice(0, 4).map((pivot, i) => (
+                {(result.pivot_nodes ?? []).slice(0, 4).map((pivot, i) => (
                   <div key={i} className="flex items-center justify-between text-xs">
                     <div>
                       <div className="font-mono text-orange-400">{pivot.node}</div>
@@ -436,7 +436,7 @@ export default function LateralMovement() {
                 <CardTitle className="text-sm">Graph Stats</CardTitle>
               </CardHeader>
               <CardContent className="space-y-1 text-xs">
-                {Object.entries(result.graph_stats.nodes_by_type || {}).map(([type, count]) => (
+                {Object.entries((result.graph_stats?.nodes_by_type) || {}).map(([type, count]) => (
                   <div key={type} className="flex justify-between">
                     <span className="text-muted-foreground capitalize">{type} nodes</span>
                     <span className="font-mono">{count as number}</span>
@@ -444,11 +444,11 @@ export default function LateralMovement() {
                 ))}
                 <div className="flex justify-between pt-1 border-t border-border">
                   <span className="text-muted-foreground">Graph density</span>
-                  <span className="font-mono">{result.graph_stats.density?.toFixed(3)}</span>
+                  <span className="font-mono">{result.graph_stats?.density?.toFixed(3) ?? '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Method</span>
-                  <Badge variant="outline" className="text-[10px]">{result.method}</Badge>
+                  <Badge variant="outline" className="text-[10px]">{result.method ?? '—'}</Badge>
                 </div>
               </CardContent>
             </Card>

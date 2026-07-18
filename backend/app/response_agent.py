@@ -150,10 +150,30 @@ class ActionExecutor:
     def _ensure_indices(self):
         """Create ES indices for action tracking"""
         try:
-            for index in [self.blocked_ips_index, self.disabled_accounts_index, self.action_log_index]:
+            for index in [self.blocked_ips_index, self.disabled_accounts_index]:
                 if not self.es_client.es.indices.exists(index=index):
                     self.es_client.es.indices.create(index=index)
                     logger.info(f"Created index: {index}")
+            # Action log needs date mapping so executed_at sorts correctly
+            if not self.es_client.es.indices.exists(index=self.action_log_index):
+                self.es_client.es.indices.create(index=self.action_log_index, body={
+                    "mappings": {
+                        "properties": {
+                            "action_id":    {"type": "keyword"},
+                            "incident_id":  {"type": "keyword"},
+                            "action_type":  {"type": "keyword"},
+                            "target":       {"type": "keyword"},
+                            "success":      {"type": "boolean"},
+                            "executed_at":  {"type": "date"},
+                            "result_message":{"type": "text"},
+                            "undo_command": {"type": "keyword"},
+                            "reasoning":    {"type": "text"},
+                            "error":        {"type": "keyword"},
+                            "dry_run":      {"type": "boolean"},
+                        }
+                    }
+                })
+                logger.info(f"Created index: {self.action_log_index}")
         except Exception as e:
             logger.warning(f"Index creation failed: {e}")
     
