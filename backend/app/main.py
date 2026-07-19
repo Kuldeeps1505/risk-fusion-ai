@@ -279,6 +279,26 @@ except Exception as e:
     logger.warning(f"Response Agent not available: {e}")
 
 
+# Initialize Agentic AI subsystem (Phase 4.8 — multi-agent LLM triage/response)
+try:
+    from app.agentic.router import build_agentic_router
+
+    def _g(name):
+        """Resolve an optional global by name, else None (defensive wiring)."""
+        return lambda: globals().get(name)
+
+    app.include_router(build_agentic_router(
+        get_es_client=lambda: es_client,
+        get_response_agent=lambda: response_agent,
+        get_threat_intel=_g("threat_intel"),
+        get_ueba_engine=_g("ueba_engine"),
+        get_raad_engine=_g("raad_engine"),
+    ))
+    logger.info("Agentic AI subsystem loaded (/agentic/*)")
+except Exception as e:
+    logger.warning(f"Agentic AI subsystem not available: {e}")
+
+
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------

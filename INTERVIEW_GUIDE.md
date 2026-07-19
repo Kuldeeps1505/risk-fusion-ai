@@ -263,6 +263,50 @@ For each: **what it is → how it works → likely question → your answer.**
 - **Playbook:** Mistral 7B via Ollama, 5 NIST phases.
 - **Frontend:** React 18, Vite 6, React Query, React Flow, **17 pages**.
 - **Response tiers:** auto (fidelity ≥90) / approve (15-min) / inform.
+- **Agentic layer (4.8):** 4 agents, 10 typed tools (4 read / 6 action), 6-case eval harness, 8 CI tests, 11 modules.
+
+---
+
+## 9b. The Agentic Layer (Phase 4.8) — your agentic-AI headline
+
+> This is the section to lead with **if the role is agentic-AI**. It's newer and
+> more relevant than the ML core for those interviews. Everything below is
+> **built, runnable offline, and test-covered** — not a plan.
+
+### What it is (one breath)
+> "I rebuilt the rule-based response agent into a **multi-agent LLM system**: a
+> Triage → Investigation → Response → Critic pipeline where the **LLM plans and
+> chooses which typed tools to call** — with episodic + RAG memory — all under a
+> tiered safety policy, plus an **eval harness** that scores its decisions in CI."
+
+### Why it's *genuinely* agentic (the 5 things they probe)
+1. **Tool use, not `if`-statements** — the LLM selects from 10 typed tools (`block_ip`, `query_events`, `escalate_to_human`, …) and fills their args. (`tools.py`)
+2. **Plan → act → observe → reflect loop** — investigation runs read tools and reads results; response↔critic re-plan on objection. (`orchestrator.py`)
+3. **Memory** — episodic (prior incidents/actions for this IP/user) + semantic RAG (reuses the RAAD attack-pattern index). (`memory.py`)
+4. **Multi-agent** — 4 single-responsibility agents coordinated by an explicit state graph (maps 1:1 to LangGraph via `to_langgraph_spec()`). (`agents.py`)
+5. **Agent evals** — decision accuracy, over/under-action, escalation accuracy, trajectory quality, cost/latency, gated in CI. (`evals.py`)
+
+### The design decision that wins the room
+**Intelligence ≠ authority.** The LLM decides *what* to do; a separate
+`SafetyPolicy` decides *whether it may run*. Production-impacting actions are
+always inform-only; autonomy requires clearing a per-action **confidence floor**
+*and* the kill-switch/dry-run flags. So a prompt-injected or over-eager model
+**cannot exceed its blast-radius budget**. Say this — it's the senior signal.
+
+### Measured metrics (real — from `python -m app.agentic.evals`)
+- **Decision accuracy 100%**, **over-action 0%**, **under-action 0%**, **escalation accuracy 100%**, trajectory-context 100% — **on a 6-case labeled set**.
+- **Honesty flag — volunteer this:** "It's a **6-case** harness that I authored, so 100% shows the pipeline is correct on the scenarios I encoded, not a generalization claim. I'm growing the labeled set to ~30–50 cases and adding an LLM-as-judge trajectory grade to make the number meaningful." Saying this *raises* your credibility; quoting "100%" bare *lowers* it.
+
+### Honest caveats (say before asked)
+- **LLM planning** is Ollama/Mistral; when unreachable it uses a **deterministic fallback** (traced `llm_used:false`). Mistral tool-calling is imperfect — the JSON planner is defensive and the fallback guarantees completion. This dual-mode is *why* it runs in CI offline.
+- **Action execution is still simulated** (via the existing `ActionExecutor`). Phase 4.3 swaps `block_ip` for a real AWS NACL deny — and because it's a tool behind the registry, **the agent code doesn't change.**
+- **Upgrade path:** LangGraph + Amazon Bedrock (Claude) for reliable tool-calling; the graph spec and LLM interface are already shaped for the swap.
+
+### Likely Q&A
+- *"What makes it agentic vs. a workflow?"* → "The LLM chooses the tools and their order from the incident context; I don't hardcode the response. The critic can send it back to re-plan. That's a decision loop, not a fixed pipeline."
+- *"How do you keep an LLM agent safe?"* → Recite intelligence≠authority above: policy layer, confidence floors, blast-radius caps, kill switch, dry-run default, full trace + undo.
+- *"How do you evaluate an agent?"* → "Decision accuracy against a labeled set, plus over/under-action rates and a trajectory check that it gathered context before acting — run in CI so a prompt change that degrades decisions fails the build. I also track tokens/tool-calls/latency per incident for cost."
+- *"Why multi-agent instead of one prompt?"* → "Separation of concerns and inspectability — each agent has one job, and the critic is an independent adversarial check before anything executes."
 
 ---
 
@@ -270,13 +314,16 @@ For each: **what it is → how it works → likely question → your answer.**
 
 **Do:**
 - Lead with the data flow — it shows you understand the *system*, not just parts.
+- **For agentic-AI roles, lead with §9b** (the Phase 4.8 multi-agent layer), then use the ML core as depth.
 - Say "the default runtime uses the formula / heuristic / TF-IDF fallback" — precise beats grand.
+- Say "**intelligence ≠ authority**" when asked about agent safety — it's the senior signal.
 - Volunteer weaknesses and your Phase 4 plan.
-- Use exact terms: ECOD, von Mises, conformal coverage, ADWIN, EMA, HITL, SOAR.
+- Use exact terms: ECOD, von Mises, conformal coverage, ADWIN, EMA, HITL, SOAR, tool-calling, trajectory eval.
 
 **Don't:**
-- Claim it "blocks IPs" or "isolates hosts" — say **simulated with a real seam**.
+- Claim it "blocks IPs" or "isolates hosts" — say **simulated with a real seam** (Phase 4.3 makes one real on AWS).
 - Quote the "94% SecBERT accuracy" — it's a comment, not a measured result.
+- Quote agentic **"100% decision accuracy"** bare — always add "on a 6-case set I authored; I'm growing it." Small-set honesty beats a suspicious 100%.
 - Say "production-ready" or "9/10" — say **measured** things or say "portfolio-grade, hardening in Phase 4."
 - Call the causal engine "ML" — it's an expert DAG.
 - Bluff on auth — there is none; own it.

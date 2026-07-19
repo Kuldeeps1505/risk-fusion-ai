@@ -37,3 +37,11 @@ xgboost>=2.0.0,<4.0.0
 
 # Optional: AD/LDAP integration
 # python-ldap==3.4.4  # Uncomment if using AD integration
+
+# Phase 4.8 — Agentic AI subsystem
+# The agentic package (app/agentic/*) needs NO new dependencies: it uses the
+# existing `requests` for the Ollama LLM and degrades to a deterministic path
+# offline. The following are OPTIONAL upgrade-path libraries:
+# langgraph>=0.2.0            # graph orchestration on the Bedrock upgrade
+# langchain-core>=0.3.0       # message/tool abstractions
+# boto3>=1.34.0               # Amazon Bedrock LLM + real AWS enforcement (Phase 4.3)

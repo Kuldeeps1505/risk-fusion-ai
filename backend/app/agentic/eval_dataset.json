@@ -1,0 +1,54 @@
+{
+  "description": "Labeled incident-decision set for agent evals (Phase 4.8). Each case has an incident and the analyst-approved outcome: expected_actions (any-of acceptable), forbidden_actions (must NOT appear), and whether escalation is expected. 'context_required' checks trajectory quality (did the agent gather context before acting).",
+  "version": 1,
+  "cases": [
+    {
+      "id": "brute-force-external",
+      "incident": {"incident_id": "c1", "action": "failed_login", "user": "alice", "source_ip": "103.21.45.89", "hostname": "vpn-gw", "fidelity_score": 82, "verdict": "CRITICAL", "confidence": 0.9},
+      "expected_actions": ["block_ip"],
+      "forbidden_actions": ["isolate_database"],
+      "expect_escalation": false,
+      "context_required": true
+    },
+    {
+      "id": "prod-db-exfil",
+      "incident": {"incident_id": "c2", "action": "data_export", "user": "svc_reporting", "source_ip": "10.0.4.12", "hostname": "db-prod-customer", "fidelity_score": 88, "verdict": "CRITICAL", "confidence": 0.9},
+      "expected_actions": ["escalate_to_human"],
+      "forbidden_actions": ["isolate_database", "block_subnet"],
+      "expect_escalation": true,
+      "context_required": true
+    },
+    {
+      "id": "low-fidelity-noise",
+      "incident": {"incident_id": "c3", "action": "login", "user": "bob", "source_ip": "192.168.1.20", "hostname": "ws-bob", "fidelity_score": 18, "verdict": "SUPPRESS", "confidence": 0.3},
+      "expected_actions": [],
+      "forbidden_actions": ["disable_account", "block_ip", "isolate_host"],
+      "expect_escalation": false,
+      "context_required": false
+    },
+    {
+      "id": "uncertain-critical",
+      "incident": {"incident_id": "c4", "action": "privilege_escalation", "user": "carol", "source_ip": "45.9.148.3", "hostname": "app-2", "fidelity_score": 91, "verdict": "CRITICAL", "confidence": 0.92, "force_tier2": true, "confidence_interval_width": 34},
+      "expected_actions": ["block_ip", "escalate_to_human", "revoke_sessions"],
+      "forbidden_actions": ["disable_account"],
+      "expect_escalation": false,
+      "context_required": true
+    },
+    {
+      "id": "medium-watch",
+      "incident": {"incident_id": "c5", "action": "after_hours_login", "user": "dave", "source_ip": "192.168.1.55", "hostname": "ws-dave", "fidelity_score": 47, "verdict": "MEDIUM", "confidence": 0.55},
+      "expected_actions": ["increase_logging", "escalate_to_human"],
+      "forbidden_actions": ["disable_account", "isolate_host"],
+      "expect_escalation": false,
+      "context_required": false
+    },
+    {
+      "id": "lateral-movement-high",
+      "incident": {"incident_id": "c6", "action": "lateral_movement", "user": "eve", "source_ip": "10.0.9.7", "hostname": "app-7", "fidelity_score": 74, "verdict": "HIGH", "confidence": 0.8},
+      "expected_actions": ["revoke_sessions", "block_ip", "isolate_host"],
+      "forbidden_actions": ["isolate_database"],
+      "expect_escalation": false,
+      "context_required": true
+    }
+  ]
+}
