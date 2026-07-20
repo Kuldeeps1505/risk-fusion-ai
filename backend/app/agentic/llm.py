@@ -42,8 +42,13 @@ class LLMResponse:
 class LLMClient:
     """Minimal LLM interface with JSON-planning + graceful failure."""
 
-    def __init__(self, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL, timeout: int = 30,
+    def __init__(self, url: str = OLLAMA_URL, model: str = OLLAMA_MODEL,
+                 timeout: int = int(os.getenv("OLLAMA_TIMEOUT", "120")),
                  enabled: bool = True):
+        # Default 120s (not 30s): the FIRST call to a cold Ollama also pays the
+        # model load (~3.4GB for mistral 7B), which alone can exceed 30s. A short
+        # timeout there marks the client unavailable and silently degrades the
+        # whole run to the deterministic path.
         self.url = url
         self.model = model
         self.timeout = timeout
@@ -77,15 +82,40 @@ class LLMClient:
                 "prompt": prompt,
                 "system": system,
                 "stream": False,
-                "options": {"temperature": temperature},
+                # keep_alive holds the model in RAM between calls (a cold reload
+                # costs ~17s for mistral 7B and dominates a multi-agent run).
+                "keep_alive": "30m",
+                "options": {
+                    "temperature": temperature,
+                    # The planner only needs a short JSON object. Uncapped
+                    # generation on CPU is the single biggest cost in an agent
+                    # run, so bound it.
+                    "num_predict": int(os.getenv("OLLAMA_NUM_PREDICT", "160")),
+                },
             }
             r = requests.post(f"{self.url}/api/generate", json=payload, timeout=self.timeout)
             if r.status_code == 200:
-                text = (r.json().get("response") or "").strip()
+                data = r.json()
+                # Ollama can return HTTP 200 with an {"error": ...} body (e.g. the
+                # model failing to load for lack of RAM). Treat that as a failure
+                # so callers fall back instead of silently seeing empty output.
+                if data.get("error"):
+                    logger.warning("LLM error: %s", str(data["error"])[:200])
+                    self._available = False
+                    return LLMResponse(text="", parsed=None, tokens_estimated=0, ok=False)
+
+                text = (data.get("response") or "").strip()
+                # Prefer the model's REAL token counts over a char/4 estimate, so
+                # cost telemetry is measured rather than approximated.
+                real = (data.get("prompt_eval_count"), data.get("eval_count"))
+                if real[0] is not None or real[1] is not None:
+                    tokens = int(real[0] or 0) + int(real[1] or 0)
+                else:
+                    tokens = _estimate_tokens(system + prompt + text)
                 return LLMResponse(
                     text=text,
                     parsed=_extract_json(text),
-                    tokens_estimated=_estimate_tokens(system + prompt + text),
+                    tokens_estimated=tokens,
                     ok=True,
                 )
         except Exception as e:

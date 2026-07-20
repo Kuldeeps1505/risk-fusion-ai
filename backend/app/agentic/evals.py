@@ -174,6 +174,14 @@ def _print_human(report: EvalReport) -> None:
     print(f"mean_latency_ms          : {report.mean_latency_ms}")
     print(f"mean_tool_calls/incident : {report.mean_tool_calls}")
     print(f"mean_tokens/incident     : {report.mean_tokens}")
+    # Make it unmistakable whether the LLM actually planned or everything
+    # silently fell back to the deterministic path.
+    llm_calls = sum(c.telemetry.get("llm_calls", 0) for c in report.cases)
+    fb = sum(c.telemetry.get("fallback_steps", 0) for c in report.cases)
+    mode = "LLM" if report.mean_tokens > 0 else "DETERMINISTIC (no LLM tokens recorded)"
+    print(f"llm_calls (total)        : {llm_calls}")
+    print(f"fallback_steps (total)   : {fb}")
+    print(f">>> effective mode       : {mode}")
     print("-" * 52)
     for c in report.cases:
         flag = "OK " if c.decision_correct else "XX "

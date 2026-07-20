@@ -456,8 +456,30 @@ class SimpleDetector:
             result['confidence'] = 1.0
             return result
 
-        # NLP similarity match
-        return self._mitre_mapper.map(action)
+        # NLP similarity match over the curated technique set
+        result = self._mitre_mapper.map(action)
+
+        # Dynamic catalog fallback: the curated set covers ~18 techniques, so
+        # anything else previously resolved to T0000/Unknown at a flat 0.5
+        # weight. Resolve those against the full ATT&CK catalog (~697
+        # techniques, cached locally) with a tactic-derived weight instead.
+        if result.get('id') in (None, 'T0000'):
+            try:
+                from app.mitre_catalog import get_catalog
+                hit = get_catalog().lookup_action(action)
+                if hit:
+                    return {
+                        'id': hit['id'],
+                        'name': hit['name'],
+                        'tactic': hit['tactic'],
+                        'weight': hit['weight'],
+                        'confidence': 0.6,          # catalog match, not curated
+                        'match_method': f"catalog:{hit['match']}",
+                    }
+            except Exception as e:
+                logger.debug(f"MITRE catalog fallback unavailable: {e}")
+
+        return result
 
     def init_raad(self, es_client) -> bool:
         """
@@ -537,6 +559,7 @@ class SimpleDetector:
         logger.info(f"Training XGBoost fidelity model on {len(self._xgb_training_buffer)} samples")
 
         X, y = [], []
+        strong_labels = 0   # count of ground-truth/analyst labels (vs weak self-labels)
         for ev in self._xgb_training_buffer:
             feat = self._fidelity_features(
                 anomaly=float(ev.get('anomaly_score', 0)),
@@ -547,8 +570,18 @@ class SimpleDetector:
                 bytes_log=float(np.log1p(ev.get('bytes_transferred', 0) or 0)),
                 is_external=int(ev.get('_is_external', 0)),
             )
-            # Label: analyst-confirmed verdict overrides formula score
-            label = float(ev.get('_formula_fidelity', 50))
+            # Label priority (highest-quality label wins):
+            #   1. `_label_fidelity` — ground-truth / analyst-confirmed target
+            #      (TP -> high, FP -> low). Set by the feedback engine or by the
+            #      bootstrap harness when the true class is known.
+            #   2. `_formula_fidelity` — WEAK self-label. Training on this only
+            #      teaches the model to imitate the heuristic; it cannot exceed
+            #      it. Present so the model has a cold-start target.
+            if ev.get('_label_fidelity') is not None:
+                label = float(ev['_label_fidelity'])
+                strong_labels += 1
+            else:
+                label = float(ev.get('_formula_fidelity', 50))
             X.append(feat[0])
             y.append(label)
 
@@ -566,8 +599,17 @@ class SimpleDetector:
         )
         model.fit(X_arr, y_arr)
         self._xgb_model = model
+        self._label_quality = {
+            "total": len(y),
+            "strong_labels": strong_labels,
+            "weak_self_labels": len(y) - strong_labels,
+            "strong_ratio": round(strong_labels / len(y), 3) if y else 0.0,
+        }
         self._save_xgb_model()
-        logger.info("XGBoost fidelity model trained and saved")
+        logger.info(
+            "XGBoost fidelity model trained and saved "
+            f"({strong_labels} ground-truth labels, {len(y) - strong_labels} weak self-labels)"
+        )
 
     def calculate_fidelity(
         self,

@@ -4,6 +4,13 @@
 > without getting caught out. Read the **Honesty Ledger (§2) first and memorize it** — it is the
 > difference between sounding senior and sounding like you're reciting marketing.
 >
+> 📘 **Companion: `INTERVIEW_DEEP_DIVE.md`** — the full drill. Every question
+> from screening to staff level, all the design trade-offs (ES vs ClickHouse,
+> Kafka vs Kinesis, local LLM vs API, multi-agent vs single prompt…), how the
+> project maps to real-world deployment, how it honestly compares to Splunk /
+> Chronicle / Elastic Security, behavioural answers, interviewer traps, and a
+> 12-question final drill. **Use this doc to revise; use that one to practise.**
+>
 > **Golden rule:** Never oversell. When you describe the *real* thing accurately *and* volunteer its
 > limitation, you sound like an engineer. When you repeat a doc claim the code doesn't back, and the
 > interviewer opens the file, you're done. This guide is written to the **code as it actually runs.**
@@ -34,6 +41,7 @@
 | **Explainability (SHAP)** | ⚠️ **Real if `shap` installed, else rule-based** | "SHAP TreeExplainer on the model for per-feature attributions." | Counterfactuals are a **heuristic** (flip features to safe values, subtract points), not true optimization. |
 | **UEBA** | ✅ **Real, genuinely good** | "Per-user EMA baselines in ES, von Mises circadian modeling, k-means peer-group deviation." | New users get a neutral 30.0 until history builds. |
 | **MITRE mapping (SecBERT)** | ⚠️ **Real only if transformers/torch present, else TF-IDF** | "Semantic mapping via SecBERT embeddings + cosine similarity." | Silently **falls back to TF-IDF** (or hash-based vectors in RAAD) if the model isn't installed/downloaded. The "94% vs 71%" figure in the docstring is an **example comment, not a measured result**. |
+| **MITRE catalog (dynamic)** | ✅ **Real** | "Loads the **full ATT&CK Enterprise catalog — 697 techniques (475 sub-techniques) across 15 tactics** — from the official STIX 2.1 bundle, cached locally; danger weights are **derived from each technique's tactic** via one documented rubric instead of hand-typed constants." | Unknown actions previously returned `T0000/Unknown` at a flat 0.5 weight; now they resolve against the real catalog. **Resolution is TF-IDF, so it's ~half right on hard cases** (`kerberoasting`→T1558.003 ✅, but `ransomware_encryption`→"Selective Exclusion" ✗) — that gap is exactly what SecBERT would close. Legacy actions are alias-pinned, so **zero behaviour change** for them. |
 | **Conformal prediction** | ⚠️ **Real code, heuristic fallback by default** | "MAPIE conformal regressor for 90%-coverage uncertainty intervals; wide intervals force human review." | Needs ≥50 calibration samples + trained XGBoost; **default runtime uses a heuristic interval**. |
 | **RAAD (retrieval-augmented)** | ⚠️ **Real ES KNN; embedding quality depends on SecBERT** | "Encodes events, KNN-searches a known-attack-pattern index in ES, boosts fidelity on match." | Without SecBERT it uses a **hash-based pseudo-embedding** — retrieval is then not truly semantic. |
 | **Drift detection (ADWIN)** | ✅ **Real, from scratch** | "Pure-Python ADWIN with Hoeffding-bound windowing on fidelity/anomaly/high-fidelity-rate." | Genuinely solid — no caveat needed. One of your strongest talking points. |
@@ -264,6 +272,66 @@ For each: **what it is → how it works → likely question → your answer.**
 - **Frontend:** React 18, Vite 6, React Query, React Flow, **17 pages**.
 - **Response tiers:** auto (fidelity ≥90) / approve (15-min) / inform.
 - **Agentic layer (4.8):** 4 agents, 10 typed tools (4 read / 6 action), 6-case eval harness, 8 CI tests, 11 modules.
+
+---
+
+## 9a. Measured Performance Numbers (quote these — they're real)
+
+> Every number below came from a benchmark in `backend/benchmarks/` and is
+> reproducible with one command. Full methodology + caveats: `BENCHMARKS.md`.
+> **Always state the caveat with the number** — an unqualified figure invites
+> "on what hardware?" and you lose the room.
+
+| Metric | Value | Caveat to say out loud |
+|---|---|---|
+| **Scoring throughput** | **~1,700 events/sec** (0.59 ms/event) | single node, **in-process, no ES/Kafka I/O**; peak at 25K batch |
+| **Saturation point** | batch **25,000** | 50K gives no gain (1,671 vs 1,693) and doubles latency |
+| **Bottleneck** | **per-event Python loop = 94%**; ML ensemble = **6%** | the surprise — it is *not* the ML |
+| **End-to-end streaming** | **~50 events/sec** sustained | Kafka→detection→ES, **all co-located on one laptop**, single consumer |
+| **Streaming knee** | between **50 and 75/s** | at 75/s lag slope turns positive, p99 → 47s |
+| **Manual ingest** | **~3,000–3,800 events/sec**; 100K events (24 MB) in **26.5 s** | `/ingest` **does not score** — parse + index only |
+| **Detection accuracy** | **ROC-AUC 0.9732** (XGBoost, ground-truth labels) vs **0.8045** (formula) | **synthetic data with a known generative process** — not a real-world SOC claim |
+| **Recall lift** | **0.126 → 0.832** at threshold 60 | same caveat |
+| **Conformal coverage** | **90.2%** empirical vs 90% target | after fixing a real calibration bug (below) |
+| **MITRE catalog** | **697 techniques**, 15 tactics | was 10 hardcoded entries; TF-IDF resolution ~half right on hard cases |
+| **Agent decision quality** | 100% accuracy, **0% over-action** | **6-case set I authored** — say the sample size |
+| Agent latency (deterministic path) | ~0.3 ms/incident | LLM-planning path **not measured** (see below) |
+
+### The one story that ties it together
+Three independent benchmarks reached the same conclusion:
+* §2 — 94% of scoring time is the per-event loop, not the models
+* §4c — 34× throughput drop when scoring enters the streaming path
+* §4d — 60× faster when scoring is removed entirely (ingest)
+
+> **"Detection is the bottleneck, and the fix is fit-once inference plus
+> vectorizing the per-event loop — not tuning the ML."** That's a measured,
+> diagnosed conclusion, and it's the strongest engineering line you have.
+
+### Two bugs I found by measuring (great "tell me about a bug" answers)
+1. **Conformal calibrated against the wrong target.** `fit_or_update` built its
+   target from `_formula_fidelity` while the wrapped model trained on
+   `_label_fidelity`, and `cv=5` made MAPIE *refit* the estimator. The interval
+   didn't contain its own point estimate (score 90.00, interval [58.62, 69.34]);
+   empirical coverage was **2%**. Since `force_tier2` — the autonomous-response
+   gate — keys off interval width, it was silently mis-gating the safety tier.
+   Fixed via matching labels + `cv="prefit"`: **2% → 90.2%**.
+2. **A benchmark that scored 1.000 ROC-AUC.** I didn't report it as success — a
+   perfect score is a bug report. My synthetic attacks were defined by action
+   type, and `mitre_weight` derives from action type, so the label leaked into a
+   feature. Fixed by making both classes share an action pool so the signal is
+   *context*.
+
+### Honestly unmeasured (say so if asked)
+* **Tokens/cost and decision quality with the LLM actually planning.** Estimated
+  ~1,200–2,000 tokens and ~30–60 s per incident on local Mistral 7B, but **not
+  measured** — don't quote those.
+* **Why the A/B wasn't run:** the deterministic baseline already scores 100% on
+  the 6-case set, so the comparison is **ceiling-limited** — the only outcomes
+  are "tie" or "worse", and a tie can't distinguish real LLM reasoning from a
+  silent fallback. The right fix is a harder, ambiguous eval set first.
+  *Recognising that a planned experiment can't produce signal is itself a good
+  answer — it shows you design evaluations, not just run them.*
+* Multi-consumer horizontal scaling; MTTD; throughput with SecBERT enabled.
 
 ---
 

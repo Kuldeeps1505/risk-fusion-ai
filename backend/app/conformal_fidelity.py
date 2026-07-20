@@ -158,21 +158,44 @@ class ConformalFidelityScorer:
                     is_external=int(ev.get("_is_external", 0)),
                 )
                 X.append(feat[0])
-                y.append(float(ev.get("_formula_fidelity", 50)))
+                # Label MUST match the target the wrapped model was trained on.
+                # Using `_formula_fidelity` here while the XGBoost model was
+                # trained on `_label_fidelity` calibrates the interval against a
+                # DIFFERENT quantity than the score it wraps — the interval then
+                # fails to bracket its own point estimate, and `force_tier2`
+                # (which gates autonomous response) mis-fires. Keep this label
+                # priority identical to `SimpleDetector._train_xgb_if_ready`.
+                label = ev.get("_label_fidelity")
+                if label is None:
+                    label = ev.get("_formula_fidelity", 50)
+                y.append(float(label))
 
             X_arr = np.array(X)
             y_arr = np.array(y)
 
-            # Wrap XGBoost with MAPIE conformal prediction
-            # method="plus" = split conformal (fast, distribution-free)
-            # cv=5 = cross-conformal (more data-efficient)
-            mapie = MapieRegressor(
-                estimator=self.detector._xgb_model,
-                method="plus",
-                cv=min(5, len(X_arr) // 10),  # at least 10 samples per fold
-                random_state=42,
-            )
-            mapie.fit(X_arr, y_arr)
+            # Wrap the ALREADY-TRAINED XGBoost model with MAPIE.
+            # cv="prefit" calibrates residuals of the existing model instead of
+            # cloning + refitting it (which would discard the trained model and
+            # produce predictions on a different scale than `fidelity_score`).
+            try:
+                mapie = MapieRegressor(
+                    estimator=self.detector._xgb_model,
+                    method="plus",
+                    cv="prefit",
+                )
+                mapie.fit(X_arr, y_arr)
+            except Exception as prefit_err:
+                logger.debug(
+                    f"Conformal 'prefit' unavailable ({prefit_err}); "
+                    "falling back to cross-conformal refit"
+                )
+                mapie = MapieRegressor(
+                    estimator=self.detector._xgb_model,
+                    method="plus",
+                    cv=min(5, max(2, len(X_arr) // 10)),
+                    random_state=42,
+                )
+                mapie.fit(X_arr, y_arr)
 
             self._mapie_model = mapie
             self._calibration_size = len(buffer)

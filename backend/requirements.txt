@@ -30,7 +30,13 @@ kafka-python==2.0.2
 transformers>=4.40.0
 sentence-transformers>=2.7.0
 # Step 2: Conformal prediction uncertainty quantification
-mapie>=1.4.0
+# PINNED <1.0 ON PURPOSE: MAPIE 1.x removed `MapieRegressor` (replaced by
+# SplitConformalRegressor / CrossConformalRegressor). conformal_fidelity.py
+# imports `from mapie.regression import MapieRegressor`, which only exists in
+# 0.x. With mapie>=1.4 the import fails silently and conformal prediction
+# degrades to the heuristic interval. Either keep this pin, or migrate the
+# code to the 1.x API — do not just bump the version.
+mapie<1.0
 # Step 4: Active learning (XGBoost committee)
 xgboost>=2.0.0,<4.0.0
 # Step 5: Concept drift detection (pure Python ADWIN — no river needed)
