@@ -1,0 +1,31 @@
+# Render Blueprint — deploys the FastAPI backend.
+# In Render: New → Blueprint → point at this repo. Then set the secret env vars
+# (marked sync:false) in the dashboard.
+#
+# NOTE: Elasticsearch is NOT hosted here — Render has no managed ES. Use a
+# managed provider (Bonsai / Elastic Cloud) and put its URL in ELASTICSEARCH_HOST.
+# See DEPLOY_VERCEL_RENDER.md.
+
+services:
+  - type: web
+    name: riskfusion-api
+    runtime: python
+    plan: free                # 512MB RAM — may be tight; upgrade to starter if OOM
+    rootDir: backend
+    buildCommand: "pip install -r requirements-cloud.txt"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Elasticsearch — a managed URL WITH credentials embedded, e.g.
+      #   https://USER:PASS@host.region.bonsaisearch.net:443
+      - key: ELASTICSEARCH_HOST
+        sync: false           # set in dashboard (secret)
+      # LLM playbooks: leave unset → the app uses its built-in fallback template.
+      # Set only if you expose an Ollama/compatible endpoint publicly.
+      - key: OLLAMA_URL
+        sync: false
+      # Threat intel is optional; app degrades gracefully without it.
+      - key: ABUSEIPDB_API_KEY
+        sync: false
