@@ -11,17 +11,26 @@ Endpoints:
   POST /agentic/handle-inline            run the pipeline on an incident posted in the body
   GET  /agentic/traces                   recent reasoning traces (audit)
   GET  /agentic/graph                    the LangGraph node/edge spec (architecture view)
+  GET  /agentic/backends                 available orchestrator backends
   POST /agentic/eval                     run the offline eval harness, return metrics
+
+Environment variables:
+  AGENTIC_BACKEND    'langgraph', 'hand-rolled', or 'auto' (default: 'auto')
 """
 
 from __future__ import annotations
 
+import logging
+import os
 from typing import Any, Callable, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query
 
 from .orchestrator import AgenticOrchestrator
+from .orchestrator_factory import create_orchestrator, get_available_backends
 from .evals import run_eval
+
+logger = logging.getLogger(__name__)
 
 
 def build_agentic_router(
@@ -33,11 +42,21 @@ def build_agentic_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/agentic", tags=["agentic"])
 
+    # Read backend preference from environment (default: auto-detect)
+    backend = os.getenv("AGENTIC_BACKEND", "auto").lower()
+    if backend not in ("langgraph", "hand-rolled", "auto"):
+        logger.warning(
+            f"Invalid AGENTIC_BACKEND={backend}; using auto-detect. "
+            f"Valid options: langgraph, hand-rolled, auto"
+        )
+        backend = "auto"
+
     def _make_orch() -> AgenticOrchestrator:
         es = get_es_client()
         legacy = get_response_agent() if get_response_agent else None
         executor = getattr(legacy, "executor", None) if legacy else None
-        return AgenticOrchestrator(
+        return create_orchestrator(
+            backend=backend,
             es_client=es,
             executor=executor,
             response_agent_legacy=legacy,
@@ -86,7 +105,21 @@ def build_agentic_router(
 
     @router.get("/graph")
     def graph() -> Dict[str, Any]:
-        return AgenticOrchestrator.to_langgraph_spec()
+        orch = _make_orch()
+        return orch.to_langgraph_spec()
+
+    @router.get("/backends")
+    def backends() -> Dict[str, Any]:
+        """Show available orchestrator backends and current selection."""
+        available = get_available_backends()
+        return {
+            "available": available,
+            "current": backend,
+            "help": (
+                "Set AGENTIC_BACKEND environment variable to 'langgraph', 'hand-rolled', or 'auto'. "
+                "LangGraph recommended for production. Hand-rolled is dependency-free fallback."
+            ),
+        }
 
     @router.post("/eval")
     def eval_endpoint(use_llm: bool = Query(False)) -> Dict[str, Any]:

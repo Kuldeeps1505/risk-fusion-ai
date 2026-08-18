@@ -1341,6 +1341,295 @@ async def fit_conformal(force: bool = False):
 
 
 # ===========================================================================
+# CLOUDTRAIL SQS CONSUMER — Streaming Ingestion (AWS Native)
+# ===========================================================================
+
+_cloudtrail_consumer = None
+
+
+def _get_cloudtrail_consumer():
+    """Lazy initialization of CloudTrail SQS consumer."""
+    global _cloudtrail_consumer
+    if _cloudtrail_consumer is None:
+        try:
+            from app.cloudtrail_sqs_consumer import CloudTrailSQSConsumer
+            import os
+            sqs_queue_url = os.getenv("SQS_QUEUE_URL")
+            s3_bucket = os.getenv("S3_BUCKET")
+            
+            if sqs_queue_url and s3_bucket:
+                _cloudtrail_consumer = CloudTrailSQSConsumer(
+                    sqs_queue_url=sqs_queue_url,
+                    s3_bucket=s3_bucket,
+                )
+                logger.info("CloudTrail SQS Consumer initialized")
+        except Exception as e:
+            logger.debug(f"CloudTrail consumer not available: {e}")
+    return _cloudtrail_consumer
+
+
+@app.get("/streaming/status", tags=["Streaming"])
+async def get_streaming_status():
+    """
+    Get CloudTrail SQS consumer status.
+    Shows event throughput, queue lag, errors, and warm-up progress.
+    """
+    consumer = _get_cloudtrail_consumer()
+    if not consumer:
+        return {
+            "available": False,
+            "reason": "CloudTrail SQS Consumer not configured",
+            "setup": "Set SQS_QUEUE_URL and S3_BUCKET environment variables",
+            "docs": "See AWS_DEPLOYMENT.md for setup instructions",
+        }
+    
+    stats = consumer.get_stats()
+    queue_lag = stats.get("queue_lag")
+    
+    # Determine warm-up status
+    total_events = stats.get("total_events_sent_to_kafka", 0)
+    warm_up_target = 1000
+    warm_up_percent = min(100, (total_events / warm_up_target) * 100) if warm_up_target > 0 else 0
+    
+    # Calculate throughput
+    events_per_second = 0
+    if total_events > 0 and hasattr(consumer, 'start_time'):
+        elapsed = time.time() - consumer.start_time
+        if elapsed > 0:
+            events_per_second = total_events / elapsed
+    
+    return {
+        "available": True,
+        "consumer_type": "CloudTrail SQS",
+        "sqs_queue_url": consumer.sqs_queue_url[:40] + "...",
+        "s3_bucket": consumer.s3_bucket,
+        "kafka_topic": "riskfusion-events",
+        
+        # Statistics
+        "total_messages_polled": stats["total_messages_polled"],
+        "total_events_extracted": stats["total_events_extracted"],
+        "total_events_sent_to_kafka": stats["total_events_sent_to_kafka"],
+        "events_per_second": round(events_per_second, 2),
+        
+        # Queue status
+        "queue_lag": queue_lag,
+        "queue_lag_status": (
+            "healthy" if queue_lag is None or queue_lag < 10 else
+            "degraded" if queue_lag < 50 else
+            "backlogged"
+        ),
+        
+        # Warm-up progress
+        "warm_up_percent": round(warm_up_percent, 1),
+        "warm_up_target": warm_up_target,
+        "warm_up_complete": total_events >= warm_up_target,
+        
+        # Error tracking
+        "failed_messages": stats["failed_messages"],
+        "sqs_errors": stats["sqs_errors"],
+        "s3_errors": stats["s3_errors"],
+        "kafka_errors": stats["kafka_errors"],
+        
+        # Timestamps
+        "last_message_time": stats["last_message_time"],
+        "last_event_time": stats["last_event_time"],
+    }
+
+
+@app.get("/streaming/stats", tags=["Streaming"])
+async def get_streaming_stats():
+    """
+    Get detailed streaming pipeline statistics.
+    Breakdown by error type, throughput metrics, and S3 processing.
+    """
+    consumer = _get_cloudtrail_consumer()
+    if not consumer:
+        raise HTTPException(503, detail="CloudTrail SQS Consumer not configured")
+    
+    stats = consumer.get_stats()
+    
+    # Calculate error rate
+    total_processed = stats["total_messages_polled"]
+    error_count = stats["failed_messages"] + stats["sqs_errors"] + stats["s3_errors"] + stats["kafka_errors"]
+    error_rate = (error_count / total_processed * 100) if total_processed > 0 else 0
+    
+    # Calculate success rate
+    success_count = stats["total_events_sent_to_kafka"]
+    success_rate = (success_count / total_processed * 100) if total_processed > 0 else 0
+    
+    return {
+        "messages_polled": stats["total_messages_polled"],
+        "events_extracted": stats["total_events_extracted"],
+        "events_sent_to_kafka": stats["total_events_sent_to_kafka"],
+        
+        "extraction_ratio": (
+            stats["total_events_extracted"] / stats["total_messages_polled"]
+            if stats["total_messages_polled"] > 0 else 0
+        ),
+        
+        "kafka_delivery_success": success_count,
+        "kafka_delivery_success_percent": round(success_rate, 2),
+        
+        "errors": {
+            "failed_messages": stats["failed_messages"],
+            "sqs_errors": stats["sqs_errors"],
+            "s3_errors": stats["s3_errors"],
+            "kafka_errors": stats["kafka_errors"],
+            "total_errors": error_count,
+            "error_rate_percent": round(error_rate, 2),
+        },
+        
+        "queue_status": {
+            "lag": stats["queue_lag"],
+            "deleted_from_queue": stats["messages_deleted_from_sqs"],
+        },
+        
+        "timestamps": {
+            "last_message_received": stats["last_message_time"],
+            "last_event_sent": stats["last_event_time"],
+        }
+    }
+
+
+@app.post("/streaming/start", tags=["Streaming"])
+async def start_streaming():
+    """
+    Start the CloudTrail SQS consumer polling in background.
+    NOTE: Normally started via CLI; this endpoint is for manual control.
+    """
+    consumer = _get_cloudtrail_consumer()
+    if not consumer:
+        raise HTTPException(503, detail="CloudTrail SQS Consumer not configured")
+    
+    if consumer.running:
+        return {"status": "already running", "message": "Consumer is already polling"}
+    
+    # Start in background thread
+    import threading
+    consumer.running = True
+    consumer.start_time = time.time()
+    thread = threading.Thread(target=consumer.consume, daemon=True)
+    thread.start()
+    
+    return {
+        "status": "started",
+        "message": "CloudTrail SQS consumer started in background",
+        "queue_url": consumer.sqs_queue_url[:40] + "...",
+        "s3_bucket": consumer.s3_bucket,
+    }
+
+
+@app.post("/streaming/stop", tags=["Streaming"])
+async def stop_streaming():
+    """Stop the CloudTrail SQS consumer."""
+    consumer = _get_cloudtrail_consumer()
+    if not consumer:
+        raise HTTPException(503, detail="CloudTrail SQS Consumer not configured")
+    
+    consumer.running = False
+    consumer.close()
+    
+    stats = consumer.get_stats()
+    return {
+        "status": "stopped",
+        "final_stats": {
+            "total_events": stats["total_events_sent_to_kafka"],
+            "total_errors": (
+                stats["failed_messages"] +
+                stats["sqs_errors"] +
+                stats["s3_errors"] +
+                stats["kafka_errors"]
+            ),
+        }
+    }
+
+
+@app.get("/streaming/health", tags=["Streaming"])
+async def check_streaming_health():
+    """
+    Health check for the streaming pipeline.
+    Returns detailed diagnostics: AWS connectivity, Kafka connection, throughput.
+    """
+    consumer = _get_cloudtrail_consumer()
+    if not consumer:
+        return {
+            "healthy": False,
+            "reason": "Consumer not configured",
+            "recommendation": "Set SQS_QUEUE_URL and S3_BUCKET in .env",
+        }
+    
+    diagnostics = {
+        "healthy": True,
+        "checks": {},
+    }
+    
+    # Check SQS connectivity
+    try:
+        lag = consumer.get_queue_lag()
+        diagnostics["checks"]["sqs_connectivity"] = {
+            "status": "ok",
+            "queue_lag": lag,
+        }
+    except Exception as e:
+        diagnostics["checks"]["sqs_connectivity"] = {
+            "status": "failed",
+            "error": str(e),
+        }
+        diagnostics["healthy"] = False
+    
+    # Check Kafka connectivity
+    try:
+        metadata = consumer.kafka_producer._metadata
+        diagnostics["checks"]["kafka_connectivity"] = {
+            "status": "ok",
+            "brokers": len(metadata.brokers()) if metadata else 0,
+        }
+    except Exception as e:
+        diagnostics["checks"]["kafka_connectivity"] = {
+            "status": "failed",
+            "error": str(e),
+        }
+        diagnostics["healthy"] = False
+    
+    # Check throughput
+    stats = consumer.get_stats()
+    if stats["total_events_sent_to_kafka"] > 0:
+        diagnostics["checks"]["throughput"] = {
+            "status": "ok",
+            "events_sent": stats["total_events_sent_to_kafka"],
+        }
+    else:
+        diagnostics["checks"]["throughput"] = {
+            "status": "warning",
+            "message": "No events sent yet (may still be warm-up phase)",
+        }
+    
+    # Check for recent errors
+    error_count = (
+        stats["sqs_errors"] +
+        stats["s3_errors"] +
+        stats["kafka_errors"]
+    )
+    if error_count > 0:
+        diagnostics["checks"]["error_rate"] = {
+            "status": "warning",
+            "total_errors": error_count,
+            "last_error_type": (
+                "s3" if stats["s3_errors"] > 0 else
+                "kafka" if stats["kafka_errors"] > 0 else
+                "sqs"
+            ),
+        }
+    else:
+        diagnostics["checks"]["error_rate"] = {
+            "status": "ok",
+            "total_errors": 0,
+        }
+    
+    return diagnostics
+
+
+# ===========================================================================
 # RAAD — Retrieval-Augmented Anomaly Detection (Step 3)
 # ===========================================================================
 

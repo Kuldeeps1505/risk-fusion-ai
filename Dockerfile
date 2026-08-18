@@ -2,11 +2,16 @@
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# Install system dependencies required by native Python packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
     curl \
     gcc \
     g++ \
+    libldap2-dev \
+    libsasl2-dev \
+    libssl-dev \
+    pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements

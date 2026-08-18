@@ -8,6 +8,19 @@ system: the LLM *plans* and *chooses which tools to call* (instead of an
 if/threshold tree), with episodic + semantic memory, a multi-agent pipeline
 (triage -> investigation -> response -> critic), and an evaluation harness.
 
+**Now with LangGraph support!** See LANGGRAPH_MIGRATION.md for deployment options.
+
+Orchestrator Backends
+---------------------
+- `langgraph_orchestrator.py`: Production-grade LangGraph StateGraph
+- `orchestrator.py`: Lightweight hand-rolled (dependency-free)
+- `orchestrator_factory.py`: Auto-detect / switch between backends
+
+Usage:
+    from app.agentic import create_orchestrator
+    orch = create_orchestrator(backend='auto')  # or 'langgraph' / 'hand-rolled'
+    trace = orch.handle_incident(incident_dict)
+
 Design principles
 -----------------
 1. Intelligence vs. safety are separate layers. The LLM decides *what* to do;
@@ -20,7 +33,10 @@ Design principles
 3. Everything is traced. Each step (thought -> tool -> observation) is recorded
    for audit and for the interview demo.
 
-Public entry point: `AgenticOrchestrator` in `orchestrator.py`.
+Public entry points:
+- `create_orchestrator()` (recommended)
+- `AgenticOrchestrator` (hand-rolled backend)
+- `LangGraphAgenticOrchestrator` (LangGraph backend)
 """
 
 from .schemas import (
@@ -31,6 +47,7 @@ from .schemas import (
     AgentState,
     AgentTrace,
 )
+from .orchestrator_factory import create_orchestrator, get_available_backends
 
 __all__ = [
     "AgentRole",
@@ -39,4 +56,6 @@ __all__ = [
     "ReasoningStep",
     "AgentState",
     "AgentTrace",
+    "create_orchestrator",
+    "get_available_backends",
 ]

@@ -5,6 +5,9 @@ upgrade from the rule-based `response_agent.py` (an `if fidelity ≥ 90` tree)
 into a system where the **LLM plans and chooses which tools to call**, with
 memory, a multi-agent pipeline, a safety policy, and an eval harness.
 
+**Now with LangGraph support!** Run on production-grade orchestration or lightweight hand-rolled backend.
+See [LANGGRAPH_MIGRATION.md](LANGGRAPH_MIGRATION.md) for setup and deployment guide.
+
 > **Why this exists:** to make RiskFusion honestly signal *agentic AI* — tool
 > use, a planning loop, memory, multi-agent coordination, and agent evals — the
 > five things agentic-AI interviews probe. See `../../../Phase4.md` §4.8.
