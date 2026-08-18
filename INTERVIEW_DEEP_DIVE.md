@@ -36,7 +36,7 @@ claim from "marketing" to "assessed."
 
 **Q: "What is RiskFusion AI?"**
 *Testing:* can you compress a complex thing.
-✅ **Strong:** "It's a SOC platform — Security Operations Center. It ingests security logs, scores each event for how likely it is to be a real threat using ML plus behavioral baselining, groups related events into attack incidents, and then a multi-agent LLM system proposes and executes containment actions under a human-in-the-loop safety policy."
+✅ **Strong:** "It's a SOC platform — Security Operations Center. It ingests security logs, scores each event for how likely it is to be a real threat using ML plus behavioral baselining, groups related events into attack incidents, and then a 5-node multi-agent LLM system (Triage → Investigation → Response ⇄ Critic → Safety) proposes and governs containment actions under a human-in-the-loop safety policy. Beyond that SOC pipeline there are 4 more agents: a Red Team adversarial tester, a conversational SOC Assistant, an Active Learning engine for analyst feedback, and a NIST playbook generator."
 ❌ **Weak:** Listing 30 modules. Breadth without a spine reads as unfocused.
 ▶ *Follow-up:* "Who would use it?" → Tier-1/Tier-2 SOC analysts (see Part 4).
 
@@ -140,6 +140,28 @@ Recite the pipeline: parse → normalize → enrich (threat intel) → index →
 *Testing:* whether you understand the actual distinction. Most candidates fail this.
 ✅ "The LLM chooses *which* tools to call and in what order, from the incident context — I don't hardcode the response. It can call read tools to gather context, decide it needs more, then propose actions; and the critic agent can send it back to re-plan. That's a decision loop with branching, not a fixed pipeline. The honest contrast is my *previous* version: a threshold tree — `if fidelity ≥ 90 → block_ip`. That was a workflow. This isn't."
 ▶ *Follow-up:* "Show me where the model picks the tool." → Know the file: `agentic/agents.py`, `ResponseAgent._plan_with_llm`.
+
+**Q: "How many agents are in the system and what do they each do?"**
+*Testing:* do you know your own architecture.
+✅ "Nine agents across four categories:
+- **SOC Pipeline (5 nodes):** TriageAgent assigns priority and suppresses noise; InvestigationAgent runs a plan/act/observe loop calling read tools and memory; ResponseAgent proposes 1-3 remediation actions; CriticAgent is an adversarial reviewer that can force re-plan up to 3 times; SafetyPolicy authorizes each action (AUTONOMOUS / APPROVAL / INFORM / BLOCKED) — it has no LLM, it's a pure policy.
+- **Red Team (1):** RedTeamAgent generates adversarial attack scenarios via LLM, injects synthetic events into Elasticsearch, runs the full detection pipeline against them, and records gaps with recommendations.
+- **Analyst Assistant (1):** SOCAssistant is a conversational NL interface — classifies analyst intent, runs structured ES queries, and streams Mistral's interpretation.
+- **Learning (1):** ActiveLearningEngine uses query-by-committee (3 XGBoost models) to rank unlabeled events by uncertainty, minimizing analyst labeling effort.
+- **Playbook (1):** PlaybookGenerator runs a multi-stage analyze→generate→validate pipeline with LLM-as-judge to produce NIST SP 800-61 playbooks."
+
+**Q: "Tell me about the Red Team Agent."**
+*Testing:* do you know what you built beyond the SOC pipeline.
+✅ "It's an autonomous adversarial testing loop. Step 1: Ollama (Mistral) uses chain-of-thought reasoning to design a realistic evasive attack scenario — MITRE techniques, timeline, events-per-hour, evasion tactics. Step 2: A synthetic event generator creates realistic logs for that scenario (with 30% noise events). Step 3: Events are injected into Elasticsearch tagged `synthetic:true`. Step 4: The full detection pipeline runs against them. Step 5: Results are validated — did the attack get detected? Step 6: If not, a gap analysis categorizes it (threshold / time_window / missing_feature / technique_coverage) and writes specific recommendations to the `red-team-gaps` ES index. Falls back to curated scenario templates (easy/medium/hard) when Ollama is down."
+▶ *Follow-up:* "Is the event generation realistic?" → "Realistic in structure (CloudTrail-shaped with proper fields, synthetic tag, MITRE mapping) but the attacker scenarios are heuristic — I'm not running a real pentest, just validating detection coverage against known technique patterns."
+
+**Q: "Tell me about the SOC Assistant."**
+✅ "It's a conversational NL interface for analysts. It classifies the question's intent via regex pattern matching into one of 8 categories (user_behaviour, top_patterns, critical_summary, ip_lookup, stats, threat_hunt, comparison, general). For each category it runs a structured Elasticsearch query — user activity summary, aggregation buckets, KNN threat hunt, etc. Then it streams that real ES data plus the analyst's question to Mistral and streams the interpreted answer token by token. It maintains per-session memory (last 10 exchanges) so follow-up questions have context."
+▶ *Follow-up:* "What if Ollama is down?" → "Falls back to a rule-based answer from the ES context. If you asked for user stats it still gives you the counts, risk level and top actions — just without the LLM interpretation."
+
+**Q: "Tell me about the Active Learning engine."**
+✅ "Query-by-Committee. I train 3 XGBoost models on the analyst-labeled events in Elasticsearch. For each unlabeled event I have all three models predict its fidelity, then rank events by the *disagreement* between those predictions — high variance = the committee is uncertain = most valuable event for an analyst to label. This minimizes the labeling burden while maximizing model improvement. At ≥50 labels it triggers automatic retraining of the main fidelity model on ground-truth labels. Below 50 labels, I fall back to fidelity score variance as a proxy for uncertainty."
+▶ *Follow-up:* "Why committee disagreement vs. just entropy?" → "Committee disagreement is model-agnostic — I don't need calibrated probabilities, just score variance across independent models. It's more robust to individual model overconfidence."
 
 **Q: "How do you stop an LLM agent doing something catastrophic?"**
 *Testing:* the #1 concern for anyone shipping agents. **Your best answer.**
@@ -357,7 +379,11 @@ Avoid: "What does your team do?" (shows no research) and compensation in round o
 9. Biggest weakness? → no auth, 140 open endpoints
 10. Is it better than Splunk? → no; the *idea* it explores is the differentiator
 11. Best bug? → conformal calibrated against the wrong target, 2% → 90.2% coverage
-12. What's simulated? → enforcement actions; decision framework and audit trail are real
+12. What's simulated? → enforcement stub actions; decision framework, integrations, and audit trail are real
+13. How many agents? → 9 agents: TriageAgent, InvestigationAgent, ResponseAgent, CriticAgent, SafetyPolicy (SOC pipeline), RedTeamAgent, SOCAssistant, ActiveLearningEngine, PlaybookGenerator
+14. What does RedTeamAgent do? → LLM designs attack → synthetic events → detection → gap analysis stored in ES
+15. What does SOCAssistant do? → NL intent classification → ES query → Mistral stream interpretation; falls back to data-only
+16. What does ActiveLearningEngine do? → query-by-committee (3 XGBoost) ranks unlabeled events by disagreement; triggers retraining at ≥50 labels
 
 If any of those makes you hesitate, that's your study list.
 

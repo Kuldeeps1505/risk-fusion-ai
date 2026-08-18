@@ -23,9 +23,9 @@
 > "RiskFusion AI is a full-stack, event-driven security operations platform: it ingests security logs, scores them for threat with an ML ensemble plus behavioral analytics, correlates related events into multi-stage attack incidents, and drafts autonomous response actions with human-in-the-loop approval — all self-hosted and cost-free."
 
 **30 seconds:**
-> "It's a SOC (Security Operations Center) platform I built end-to-end — React/TypeScript frontend, FastAPI/Python backend, Elasticsearch for storage, Kafka for streaming. The pipeline does unsupervised anomaly detection with Isolation Forest and ECOD, behavioral baselining with UEBA, maps activity to the MITRE ATT&CK framework, and combines those into a single 'fidelity' threat score. High-fidelity events get correlated into attack-chain incidents, and an agent proposes response actions across a three-tier autonomous / approve / inform framework. It also generates NIST incident-response playbooks with a local LLM."
+> "It's a SOC (Security Operations Center) platform I built end-to-end — React/TypeScript frontend, FastAPI/Python backend, Elasticsearch for storage, Kafka for streaming. The pipeline does unsupervised anomaly detection with Isolation Forest and ECOD, behavioral baselining with UEBA, maps activity to the MITRE ATT&CK framework, and combines those into a single 'fidelity' threat score. High-fidelity events get correlated into attack-chain incidents, and a 5-node multi-agent LLM pipeline (Triage → Investigation → Response ⇄ Critic → Safety) proposes and governs response actions across a three-tier autonomous / approve / inform safety framework. It also includes a Red Team AI Agent for autonomous gap discovery, a conversational SOC Assistant, an Active Learning engine for analyst feedback, and a playbook generator backed by a local Mistral 7B LLM."
 
-**2 minutes** — add: the data flow (ingest → detect → correlate → respond → playbook), the ML depth (conformal prediction for uncertainty, ADWIN drift detection, SHAP explainability, von Mises circadian modeling), the streaming architecture (Kafka topic, consumer pipeline), and honestly frame the current stage: "It's a research-grade portfolio platform — the ML and orchestration are real; the enforcement actions and cloud integrations are simulated with a clean seam for real connectors, and I'm now hardening it (auth, tests, real AWS enforcement) in what I'm calling Phase 4."
+**2 minutes** — add: the data flow (ingest → detect → correlate → respond → playbook), the ML depth (conformal prediction for uncertainty, ADWIN drift detection, SHAP explainability, von Mises circadian modeling), the streaming architecture (Kafka topic, consumer pipeline), the full agent inventory (9 agents across 4 categories), and honestly frame the current stage: "It's a research-grade portfolio platform — the ML and orchestration are real; the enforcement actions and cloud integrations are simulated with a clean seam for real connectors, and I'm now hardening it (auth, tests, real AWS enforcement) in what I'm calling Phase 4."
 
 ---
 
@@ -50,7 +50,11 @@
 | **Autonomous response** | ✅ **Real Decision Engine (Slack/Email/AD/FW)** | "Three-tier agent (autonomous / approve / inform) with full audit trail, proposals, undo commands, kill switch, dry-run default, plus active firewall, AD, Slack, and email API integrations." | `block_ip` and `disable_account` write to ES indices and support **active AD, Firewall (Palo Alto/Fortinet/Cisco), Slack, and Email API integrations** if configured. Other actions (`isolate_host`, `revoke_sessions`, `increase_logging`) are logging-only stubs. Real AWS CloudTrail enforcement is Phase 4. **Say "simulated SOAR with a real integration seam."** |
 | **Playbook generation** | ✅ **Real (Ollama), with fallback** | "Local Mistral 7B via Ollama, multi-stage analyze→generate→validate with an LLM-as-judge pass, NIST SP 800-61 structure." | Falls back to a **static template** if Ollama is down. (Minor: `_call_ollama` is defined twice — the second wins.) |
 | **Kafka streaming** | ✅ **Real client (Kafka / Mock Feed)** | "kafka-python producer/consumer, topic `riskfusion-events`, partition-by-user for ordering, `acks=all`, full detection pipeline in the consumer." | Events come from a **mock CloudTrail generator**, not a real AWS feed (yet — Phase 4). |
-| **Multi-agent orchestration (LangGraph)** | ✅ **Real, production-grade** | "5-agent pipeline (Triage → Investigation → Response ⇄ Critic → Safety) orchestrated via LangGraph StateGraph, or hand-rolled fallback with identical output; auto-selectable via environment variable." | LangGraph adds `langgraph` + `langchain-core` dependencies (~3 MB total); hand-rolled has zero deps. Both verified to produce identical traces. LangGraph recommended for production; hand-rolled for embedded/offline. |
+| **Multi-agent orchestration (LangGraph)** | ✅ **Real, production-grade** | "5-node SOC pipeline (Triage → Investigation → Response ⇄ Critic → Safety) orchestrated via LangGraph StateGraph, or hand-rolled fallback with identical output; auto-selectable via environment variable." | LangGraph adds `langgraph` + `langchain-core` dependencies (~3 MB total); hand-rolled has zero deps. Both verified to produce identical traces. LangGraph recommended for production; hand-rolled for embedded/offline. |
+| **Red Team AI Agent** | ✅ **Real (Ollama / Fallback)** | "LLM-powered autonomous adversarial agent: generates attack scenarios (via chain-of-thought), injects synthetic events into ES, runs the full detection pipeline, validates detection, and identifies coverage gaps with specific recommendations." | Attack event generation is synthetic. Gap analysis is heuristic (threshold/time-window/feature classification). Requires Ollama; falls back to curated scenario templates. |
+| **SOC Assistant (conversational)** | ✅ **Real (Ollama / Rule-based)** | "Natural-language analyst interface: classifies intent (user behaviour / top patterns / IP lookup / threat hunt / comparison / stats), runs structured ES queries, and streams LLM-interpreted answers token by token." | Ollama stream required for LLM interpretation; falls back to a data-only rule-based answer when Ollama is down. Maintains per-session conversation history (last 10 exchanges). |
+| **Active Learning Engine** | ✅ **Real (QBC / Needs 50+ labels)** | "Query-by-Committee: trains 3 XGBoost models on analyst-labeled events, ranks unlabeled events by committee disagreement to select the highest-uncertainty cases for analyst review. Triggers automatic fidelity model retraining at ≥50 labels." | Needs ≥50 analyst-labeled events to form a committee. Below that, uncertainty sampling uses the fidelity score heuristic as a proxy. |
+| **Feedback Engine** | ✅ **Real** | "Collects analyst TP/FP labels, persists them to ES, retrains the XGBoost fidelity model on actual ground-truth labels. Exposes labeling progress API endpoint." | — |
 | **Agent safety layer** | ✅ **Real, orthogonal** | "LLM decides *what* to do; SafetyPolicy decides *whether it may run*. Tiers: autonomous (fidelity ≥90 + confidence ≥0.9 + explicitly enabled), approve (15-min window), inform. Kill switch, dry-run default, per-action undo, full audit trail." | These are governance overlays that work identically on both orchestrator backends. The LLM *cannot* exceed its blast-radius budget even if prompt-injected. |
 | **Agent eval harness** | ✅ **Real, in CI** | "6-case labeled set scoring decision accuracy, over/under-action, escalation correctness, trajectory completeness, latency. Gated in CI — a prompt change that degrades scores fails the build." | **6-case set authored by me** — shows correctness on my test cases, not generalization. Growing to ~30–50 cases + LLM-as-judge grading in Phase 4.2. |
 | **Auth / security** | ❌ **NONE** | *(Don't claim any.)* | **All 140 endpoints are open; CORS only.** This is the #1 known gap. Have the Phase 4 fix ready (JWT + RBAC). Owning this is a *strength*. |
@@ -188,7 +192,29 @@ For each: **what it is → how it works → likely question → your answer.**
 - 17 pages, **React Query** against the live API (no mock data in the running app), **React Flow** for attack/lateral graphs, Recharts, dark theme via next-themes, shadcn/Radix components, `cmdk` command palette available.
 - **Q: "How is state managed?"** → "Almost all state is *server* state, so React Query handles caching, background refetch, and loading/error states. I intentionally didn't add Redux for state that's really just cached API responses."
 
-### 4.14 Multi-Agent Orchestration (LangGraph + Hand-Rolled)
+### 4.14 Complete Agent Inventory
+
+The system has **9 distinct agents** across 4 categories:
+
+| # | Agent | File | Role | LLM? | Fallback |
+|---|---|---|---|---|---|
+| 1 | **TriageAgent** | `agentic/agents.py` | Assigns priority (CRITICAL/HIGH/MEDIUM/LOW/NOISE), decides if worth pursuing. | ✅ (Mistral) | Deterministic: fidelity score + verdict thresholds |
+| 2 | **InvestigationAgent** | `agentic/agents.py` | Plan/Act/Observe loop: calls read tools (query events, user baseline, threat intel), consults episodic + semantic memory. | ✅ (Mistral) | Fixed 3-tool sweep: query_events + get_user_baseline + check_threat_intel |
+| 3 | **ResponseAgent** (agentic) | `agentic/agents.py` | Proposes 1–3 remediation actions from the action tool registry. Proposals go to Critic before execution. | ✅ (Mistral) | Priority + repeat-offender policy table |
+| 4 | **CriticAgent** | `agentic/agents.py` | Adversarial reviewer: checks for over-reach, disproportionate action, low confidence. Can send Response back to re-plan (up to 3 loops). | ✅ (Mistral) | Deterministic guardrails: fidelity < 70 blocks destructive actions; >3 proposals rejected |
+| 5 | **SafetyPolicy** (Safety node) | `agentic/safety.py` | Authorizes each action: AUTONOMOUS / APPROVAL / INFORM / BLOCKED. Intelligence ≠ authority. | ❌ Pure policy | Per-action risk profile (blast radius, reversible flag, confidence floor) |
+| 6 | **RedTeamAgent** | `red_team_agent.py` | Autonomous adversarial tester: LLM generates attack scenarios → synthetic events injected → detection validated → gaps identified + stored. | ✅ (Mistral via Ollama) | Curated scenario templates (easy/medium/hard) |
+| 7 | **SOCAssistant** | `soc_assistant.py` | Conversational analyst interface: classifies NL intent → structured ES query → LLM stream interpretation. Per-session memory (last 10 exchanges). | ✅ (Mistral streaming) | Rule-based data-only answer from ES context |
+| 8 | **ActiveLearningEngine** | `feedback_engine.py` | Query-by-Committee: 3-XGBoost committee selects highest-uncertainty unlabeled events for analyst labeling. Auto-retrains fidelity model at ≥50 labels. | ❌ Pure ML | Heuristic uncertainty proxy (fidelity score spread) |
+| 9 | **PlaybookGenerator** | `playbook_generator.py` | Multi-stage LLM pipeline: analyze → generate → validate (LLM-as-judge). NIST SP 800-61 5-phase output. Streaming. | ✅ (Mistral via Ollama) | Static 5-phase NIST template |
+
+**Also in the system (non-agentic but LLM-powered):**
+- **AttackPlanner** (`red_team_agent.py`) — LLM chain-of-thought attack scenario designer (sub-component of RedTeamAgent)
+- **FeedbackEngine** (`feedback_engine.py`) — Collects analyst TP/FP labels, persists to ES, retrains XGBoost on ground truth
+
+**Two Orchestrator Backends (both run the same 5-node SOC pipeline above):**
+
+### 4.14a LangGraph Orchestrator (`agentic/langgraph_orchestrator.py`)
 **Architecture:**
 - Orchestrated via **LangGraph `StateGraph`** (production) or hand-rolled graph (dependency-free fallback).
 - **5-node pipeline:** Triage (rank priority) → Investigation (gather context) → Response (plan actions) → Critic (adversarial review) → Safety (apply policy & execute).
@@ -301,6 +327,15 @@ For each: **what it is → how it works → likely question → your answer.**
 | **Memory (semantic RAG)** | Retrieval-augmented generation on known-attack patterns; boosts threat score on matches. |
 | **LangGraph vs. hand-rolled** | LangGraph: production framework with observability, streaming, async; hand-rolled: zero deps, runs offline identically. |
 | **Factory pattern (orch)** | Auto-detect best backend (LangGraph or hand-rolled) via env var or explicit selection. |
+| **TriageAgent** | Scores incident priority (CRITICAL/HIGH/MEDIUM/LOW/NOISE); decides if pipeline should continue or suppress. |
+| **InvestigationAgent** | Plan/Act/Observe loop: selects and executes read-only tools, consults memory, observes results. |
+| **ResponseAgent** | Proposes 1–3 remediation actions for Critic review; LLM or deterministic policy. |
+| **CriticAgent** | Adversarial pre-execution reviewer; can trigger re-plan loop (up to 3 iterations). |
+| **SafetyPolicy** | Policy layer that classifies each proposed action into AUTONOMOUS / APPROVAL / INFORM / BLOCKED based on blast-radius, confidence, and kill-switch. |
+| **RedTeamAgent** | Autonomous adversarial tester; LLM designs attacks → synthetic events → detection → gap analysis. |
+| **SOCAssistant** | NL chatbot for analysts; intent classification → ES query → LLM streaming interpretation. |
+| **ActiveLearningEngine** | Query-by-Committee uncertainty sampler; selects events analysts should label to maximize model improvement. |
+| **PlaybookGenerator** | Multi-stage LLM pipeline (analyze→generate→validate) producing NIST SP 800-61 playbooks. |
 
 ---
 
