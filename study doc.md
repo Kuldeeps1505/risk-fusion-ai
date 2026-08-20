@@ -2813,3 +2813,933 @@ class SimpleHITLAgent:
 ---
 
 **Final goal:** After this 7 days, you should be able to open any file in the repository and explain what it does, why it exists, how it connects to the rest of the system, and what would break if it disappeared
+
+
+---
+
+# ⚠️ CRITICAL CORRECTION — SECTION D (AGENTIC ARCHITECTURE)
+
+**The earlier section D stated: "NOT LangGraph — NOT PRESENT IN CODE" — THIS IS WRONG.**
+
+**Correct facts:**
+- `langgraph>=0.1.0` and `langchain-core>=0.2.0` ARE in `requirements.txt`
+- `backend/app/agentic/langgraph_orchestrator.py` — full LangGraph StateGraph exists
+- RiskFusion IS a true multi-agent system with 4 specialized agents
+- Two orchestrator backends: hand-rolled (fallback) + LangGraph (production)
+- Auto-selection via `orchestrator_factory.py`
+
+**What to say in interview:**
+> "RiskFusion has a full multi-agent system in the `agentic/` folder. Four agents: Triage, Investigation, Response, Critic. Two orchestrator backends: a hand-rolled dependency-free graph and a LangGraph StateGraph. Auto-selected via factory — prefers LangGraph if installed, falls back to hand-rolled. Both are semantically identical."
+
+---
+
+# SYSTEM 10 — TRUE MULTI-AGENT ARCHITECTURE (CORRECTED & COMPLETE)
+
+## Repository Structure
+
+```
+backend/app/agentic/
+├── agents.py              ← 4 agents: Triage, Investigation, Response, Critic
+├── orchestrator.py        ← Hand-rolled graph (always works, no deps)
+├── langgraph_orchestrator.py ← LangGraph StateGraph (production path)
+├── orchestrator_factory.py   ← Auto-selects backend
+├── schemas.py             ← AgentState, AgentTrace, ToolCall, ReasoningStep
+├── tools.py               ← ToolRegistry (read + action tools)
+├── memory.py              ← Episodic + semantic memory
+├── safety.py              ← SafetyPolicy, Tier enum, ACTION_PROFILE
+├── llm.py                 ← LLMClient wrapper (Ollama/Mistral)
+├── router.py              ← FastAPI endpoints for agentic routes
+├── evals.py               ← Offline evaluation harness
+├── eval_dataset.json      ← Test cases for evaluation
+├── demo.py                ← Demo script
+└── LANGGRAPH_MIGRATION.md ← Migration guide
+```
+
+---
+
+## The 4 Agents — Complete Code Reference
+
+### Agent 1: TriageAgent
+
+**File:** `agents.py`
+**Role:** `AgentRole.TRIAGE`
+**Purpose:** Decides if an incident is worth pursuing at all. Prevents alert fatigue.
+
+```python
+class TriageAgent:
+    SYSTEM = ("You are a SOC triage analyst. Given a security incident, assign a priority "
+              "(CRITICAL/HIGH/MEDIUM/LOW/NOISE) and decide if it warrants investigation. "
+              "Be decisive and avoid alert fatigue: suppress obvious noise.")
+
+    def run(self, state: AgentState, trace: AgentTrace) -> None:
+        inc = state.incident
+        det_priority = _priority_from_incident(inc)  # DETERMINISTIC FALLBACK
+
+        if self.llm.available():
+            user = (f"Incident: action={inc.get('action')}, user={inc.get('user')}, "
+                    f"fidelity={inc.get('fidelity_score')}, verdict={inc.get('verdict')}.\n"
+                    'Respond JSON: {"thought":"...","priority":"CRITICAL|HIGH|MEDIUM|LOW|NOISE","pursue":true|false}')
+            resp = self.llm.complete(user, system=self.SYSTEM)
+            if resp.parsed and resp.parsed.get("priority"):
+                priority = resp.parsed["priority"].upper()
+                state.triage_worth_pursuing = resp.parsed.get("pursue", True)
+
+        state.triage_priority = priority
+        # trace.add_step() records whether LLM or deterministic path ran
+```
+
+**Deterministic fallback:**
+```python
+def _priority_from_incident(inc):
+    fid = float(inc.get("fidelity_score", 0) or 0)
+    verdict = (inc.get("verdict") or "").upper()
+    if verdict == "CRITICAL" or fid >= 75: return "CRITICAL"
+    if verdict == "HIGH"     or fid >= 60: return "HIGH"
+    if fid >= 40: return "MEDIUM"
+    if fid >= 25: return "LOW"
+    return "NOISE"
+```
+
+**Output to AgentState:** `triage_priority`, `triage_worth_pursuing`, `triage_rationale`
+
+---
+
+### Agent 2: InvestigationAgent
+
+**File:** `agents.py`
+**Role:** `AgentRole.INVESTIGATION`
+**Purpose:** Gathers context via read tools. This is the real Plan→Act→Observe loop.
+
+```python
+class InvestigationAgent:
+    def run(self, state: AgentState, trace: AgentTrace) -> None:
+        # ALWAYS: Load memory first (cheap, grounds LLM reasoning)
+        state.episodic_recall = self.memory.recall_episodic(user, ip)
+        state.semantic_recall = self.memory.recall_semantic(inc)
+        repeat = self.memory.repeat_offender_score(state.episodic_recall)
+        state.context["repeat_offender_score"] = round(repeat, 2)
+
+        # Plan which read tools to call
+        if self.llm.available():
+            planned = self._plan_with_llm(state, trace, read_schemas)
+        if not planned:
+            planned = self._plan_deterministic(user, ip)  # fixed 3-tool sweep
+
+        # Execute each tool (read-only, safe)
+        for call in planned:
+            tool = self.tools.get(call.tool)
+            obs = tool.fn(**call.args)
+            state.context[call.tool] = obs  # observation stored in state
+            trace.add_step(ReasoningStep(..., observation=obs))
+```
+
+**Deterministic fallback plan:**
+```python
+@staticmethod
+def _plan_deterministic(user, ip) -> List[ToolCall]:
+    calls = []
+    if user:
+        calls.append(ToolCall("query_events", {"field": "user", "value": user}))
+        calls.append(ToolCall("get_user_baseline", {"username": user}))
+    if ip:
+        calls.append(ToolCall("check_threat_intel", {"ip": ip}))
+    return calls
+```
+
+**Max steps:** 4 (configurable via `max_steps`)
+**Output to AgentState:** `context` dict populated with tool results, `episodic_recall`, `semantic_recall`
+
+---
+
+### Agent 3: ResponseAgent (in agentic/)
+
+**File:** `agents.py` — Note: different from `response_agent.py` (the legacy HITL agent)
+**Role:** `AgentRole.RESPONSE`
+**Purpose:** Proposes remediation actions. Does NOT execute them — passes to Critic first.
+
+```python
+class ResponseAgent:
+    def run(self, state: AgentState, trace: AgentTrace) -> None:
+        action_schemas = self.tools.schemas(action_only=True)
+
+        if self.llm.available():
+            proposals, llm_used = self._plan_with_llm(state, trace, action_schemas)
+        if not proposals:
+            proposals = self._plan_deterministic(state)  # priority-based fallback
+
+        state.proposed_actions = proposals  # NOT EXECUTED — Critic reviews first
+```
+
+**Confidence calculation:**
+```python
+def _confidence(self, state: AgentState) -> float:
+    base = min(1.0, float(inc.get("fidelity_score", 0)) / 100.0)
+    base = min(1.0, base + 0.15 * repeat_offender_score)
+    if inc.get("force_tier2"):   # wide conformal interval
+        base = min(base, 0.6)   # cap confidence — uncertainty matters
+    return round(base, 3)
+```
+
+**Deterministic fallback policy:**
+```python
+def _plan_deterministic(self, state):
+    if priority in ("CRITICAL", "HIGH"):
+        if ip:  → block_ip
+        if user: → revoke_sessions
+        if CRITICAL and user: → disable_account
+    elif MEDIUM:
+        if user: → increase_logging
+    if "database" or "prod" in hostname: → escalate_to_human
+    if no proposals: → escalate_to_human (always a floor)
+```
+
+---
+
+### Agent 4: CriticAgent
+
+**File:** `agents.py`
+**Role:** `AgentRole.CRITIC`
+**Purpose:** Adversarial reviewer. Blocks bad plans before execution. This creates the REFLECT step.
+
+```python
+class CriticAgent:
+    def run(self, state: AgentState, trace: AgentTrace) -> None:
+        objections: List[str] = []
+
+        # DETERMINISTIC CHECKS — always run regardless of LLM
+        fid = float(inc.get("fidelity_score", 0))
+        destructive = [p for p in state.proposed_actions
+                       if p["action"] in ("disable_account", "isolate_host")]
+
+        if destructive and fid < 70:
+            objections.append(f"Destructive action with fidelity={fid:.0f} (<70) — FP risk")
+
+        if inc.get("force_tier2") and any(p["action"] != "escalate_to_human"
+                                          for p in state.proposed_actions):
+            objections.append("Wide conformal interval — auto-actions need approval")
+
+        if len(state.proposed_actions) > 3:
+            objections.append("Too many simultaneous actions — narrow blast radius")
+
+        # LLM adds a second opinion
+        if self.llm.available():
+            resp = self.llm.complete(f"Proposed: {proposed}. Approve?", system=self.SYSTEM)
+            if not resp.parsed.get("approve") and resp.parsed.get("objection"):
+                objections.append(f"LLM: {resp.parsed['objection']}")
+
+        state.critic_approved = len(objections) == 0
+        state.critic_objections = objections
+```
+
+**Why Critic exists:** Prevents LLM over-reach. Even if the LLM proposes "disable 5 accounts," the deterministic check catches "too many actions" and blocks it. **Intelligence ≠ Authority.**
+
+---
+
+## Orchestrator — The State Graph
+
+**File:** `backend/app/agentic/orchestrator.py`
+
+```
+GRAPH:
+
+triage ──▶ worth_pursuing? ──NO──▶ END (suppressed_noise)
+                │
+               YES
+                ▼
+        investigation
+                │
+                ▼
+        response ◀──────────────────────┐
+                │                       │
+                ▼                       │
+            critic ──NOT APPROVED──▶ orchestrator reflects
+                │                   (max_response_iterations=3)
+            APPROVED or OUT OF ITERATIONS
+                │
+                ▼
+        safety + execution ──▶ END
+```
+
+```python
+def handle_incident(self, incident: Dict) -> AgentTrace:
+    state = AgentState(incident_id=incident_id, incident=incident)
+    trace = AgentTrace(incident_id=incident_id)
+
+    # NODE: triage
+    self.triage.run(state, trace)
+    if not state.triage_worth_pursuing:
+        state.resolution = "suppressed_noise"
+        return self._finish(state, trace, t0)
+
+    # NODE: investigation
+    self.investigation.run(state, trace)
+
+    # NODE: response + critic loop (PLAN→ACT→OBSERVE→REFLECT)
+    for iteration in range(self.max_response_iterations):   # default 3
+        self.response.run(state, trace)
+        self.critic.run(state, trace)
+        if state.critic_approved:
+            break
+        state.context["critic_objections"] = state.critic_objections
+        trace.add_step(ReasoningStep(thought=f"Reflection {iteration+1}: critic objected"))
+        if iteration == max_iterations - 1:
+            # Give up on autonomy → force escalation
+            state.proposed_actions = [{"action": "escalate_to_human", ...}]
+
+    # NODE: safety + execution
+    self._apply_and_execute(state, trace)
+    return self._finish(state, trace, t0)
+```
+
+---
+
+## LangGraph Orchestrator
+
+**File:** `backend/app/agentic/langgraph_orchestrator.py`
+
+```python
+from langgraph.graph import StateGraph, END
+
+class LangGraphAgenticOrchestrator(AgenticOrchestrator):
+    def _build_graph(self) -> None:
+        graph = StateGraph(AgentState)
+
+        graph.add_node("triage",        self._node_triage)
+        graph.add_node("investigation", self._node_investigation)
+        graph.add_node("response",      self._node_response)
+        graph.add_node("critic",        self._node_critic)
+        graph.add_node("safety",        self._node_safety)
+
+        graph.set_entry_point("triage")
+
+        graph.add_conditional_edges("triage",       self._route_triage)
+        graph.add_edge("investigation", "response")
+        graph.add_edge("response",      "critic")
+        graph.add_conditional_edges("critic",        self._route_critic)
+        graph.add_edge("safety", END)
+
+        self._compiled = graph.compile()
+```
+
+**`_route_triage`:** returns "investigation" if worth_pursuing, END if noise
+**`_route_critic`:** returns "safety" if approved, "response" if not (and iterations left)
+
+**Why two backends?** Hand-rolled always runs (offline eval, CI, no pip install). LangGraph adds observability, tracing, LangSmith integration for production. Semantically identical — verified by `to_langgraph_spec()` mapping.
+
+---
+
+## Factory Auto-Selection
+
+**File:** `backend/app/agentic/orchestrator_factory.py`
+
+```python
+def create_orchestrator(backend='auto', **kwargs):
+    if backend == 'auto':
+        try:
+            from .langgraph_orchestrator import LangGraphAgenticOrchestrator
+            return LangGraphAgenticOrchestrator(**kwargs)  # prefers LangGraph
+        except ImportError:
+            pass
+    return AgenticOrchestrator(**kwargs)  # always works
+```
+
+**`backend` options:** `'auto'` (default), `'langgraph'`, `'hand-rolled'`
+
+---
+
+## AgentState — The Shared Blackboard
+
+**File:** `backend/app/agentic/schemas.py`
+
+```python
+@dataclass
+class AgentState:
+    incident_id: str
+    incident: Dict[str, Any]
+
+    # Set by TriageAgent
+    triage_priority: Optional[str] = None       # CRITICAL/HIGH/MEDIUM/LOW/NOISE
+    triage_worth_pursuing: bool = True
+    triage_rationale: str = ""
+
+    # Set by InvestigationAgent
+    context: Dict[str, Any] = field(default_factory=dict)  # tool results
+    episodic_recall: List[Dict] = field(default_factory=list)
+    semantic_recall: List[Dict] = field(default_factory=list)
+
+    # Set by ResponseAgent
+    proposed_actions: List[Dict] = field(default_factory=list)  # NOT YET EXECUTED
+
+    # Set by CriticAgent
+    critic_approved: bool = True
+    critic_objections: List[str] = field(default_factory=list)
+
+    # Set by orchestrator after safety+execution
+    resolution: str = ""           # suppressed_noise/auto_remediated/awaiting_approval/escalated/no_action
+    escalated_to_human: bool = False
+```
+
+**Why a blackboard?** All agents share one mutable state object. Triage writes → Investigation reads and adds → Response reads and adds → Critic reads and decides → Safety reads and executes. No message passing. Simple and auditable.
+
+---
+
+## AgentTrace — The Audit Record
+
+**File:** `backend/app/agentic/schemas.py`
+
+```python
+@dataclass
+class AgentTrace:
+    incident_id: str
+    steps: List[ReasoningStep] = field(default_factory=list)
+    final_state: Optional[Dict] = None
+    executed_actions: List[Dict] = field(default_factory=list)
+
+    # Telemetry (cost management)
+    llm_calls: int = 0
+    llm_tokens_estimated: int = 0    # real token counts if Ollama reports them
+    tool_calls: int = 0
+    latency_ms: float = 0.0
+    fallback_steps: int = 0          # steps that used deterministic fallback
+```
+
+Every `ReasoningStep` has `llm_used: bool` — proves whether the LLM or the deterministic path ran. This is the key evidence for technical interviews: "Show me which parts actually use the LLM."
+
+Traces stored in `agent-traces` ES index for full auditability.
+
+---
+
+## SafetyPolicy — Classification Logic
+
+**File:** `backend/app/agentic/safety.py`
+
+```python
+ACTION_PROFILE = {
+    "block_ip":         ("single_ip",   True,  0.80),  # blast, reversible, confidence_floor
+    "revoke_sessions":  ("single_user", True,  0.75),
+    "send_alert":       ("none",        True,  0.50),
+    "increase_logging": ("single_user", True,  0.50),
+    "disable_account":  ("single_user", True,  0.85),
+    "isolate_host":     ("single_host", True,  0.88),
+    "escalate_to_human":("none",        True,  0.00),
+    # ALWAYS INFORM-ONLY (confidence_floor > 1.0 → can never be autonomous)
+    "isolate_database": ("production",  False, 1.01),
+    "block_subnet":     ("subnet",      False, 1.01),
+    "revoke_service_account":("production", False, 1.01),
+}
+
+def classify(self, action: str, confidence: float, context=None) -> PolicyDecision:
+    blast, reversible, floor = ACTION_PROFILE[action]
+
+    # Always inform for high blast radius or non-reversible
+    if blast in {"production", "subnet"} or not reversible:
+        return PolicyDecision(Tier.INFORM, ...)
+
+    # Master switches: kill_switch_on AND autonomous_enabled AND NOT dry_run
+    can_auto = self.kill_switch_on and self.autonomous_enabled and not self.dry_run
+
+    if confidence >= floor and blast in {"single_ip","single_user","none"} and can_auto:
+        return PolicyDecision(Tier.AUTONOMOUS, ...)
+
+    return PolicyDecision(Tier.APPROVAL, ...)
+```
+
+**Key insight:** `confidence_floor = 1.01` for production actions is mathematically impossible to reach (confidence is 0-1). This makes them permanently INFORM-ONLY regardless of any other flags. Clever and safe.
+
+**Default state:** `kill_switch_on=True, dry_run=True, autonomous_enabled=False` → nothing runs autonomously.
+
+---
+
+## Memory System — Episodic + Semantic
+
+**File:** `backend/app/agentic/memory.py`
+
+### Episodic Memory
+```python
+def recall_episodic(self, user, source_ip) -> List[Dict]:
+    # 1. Query agent-action-log for prior actions on same user/IP
+    # 2. Query correlated-incidents for prior incidents with same IP
+    # Returns: [{"kind": "prior_action", "action_type": ..., "target": ...}, ...]
+```
+
+```python
+def repeat_offender_score(self, recalls) -> float:
+    prior_actions   = count(kind=="prior_action")
+    prior_incidents = count(kind=="prior_incident")
+    return min(1.0, 0.25 * prior_actions + 0.35 * prior_incidents)
+    # 0 = never seen; 1.0 = heavy history
+```
+
+**Effect on ResponseAgent:** `_confidence()` adds `0.15 × repeat_offender_score` to base confidence. Known bad actors get faster/harsher response.
+
+### Semantic Memory (RAG)
+```python
+def recall_semantic(self, incident) -> List[Dict]:
+    text = incident_to_text(incident)  # action + verdict + mitre + user + ip
+
+    # Path 1: RAAD SecBERT KNN (preferred)
+    matches = raad_engine.retrieve_similar(text, top_k=3)
+
+    # Path 2: ES keyword fallback
+    res = es.search(index="known-attack-patterns", query={"match": {"description": text}})
+```
+
+**Not LangChain RAG.** RAAD is the retrieval mechanism. No vector database beyond ES dense_vector.
+
+---
+
+## LLM Client — Robust Design
+
+**File:** `backend/app/agentic/llm.py`
+
+Key design decisions:
+
+**1. Timeout = 120s (not 10s)**
+```python
+timeout: int = int(os.getenv("OLLAMA_TIMEOUT", "120"))
+# Cold Ollama + model load (~3.4GB for mistral 7B) can take >30s
+# Short timeout silently degrades entire run to deterministic path
+```
+
+**2. `keep_alive = "30m"`**
+```python
+"keep_alive": "30m"
+# Holds model in RAM between agent calls
+# A cold reload costs ~17s — dominates multi-agent run latency
+```
+
+**3. `available()` — cached health check**
+```python
+def available(self) -> bool:
+    if self._available is not None: return self._available  # cached
+    r = requests.get(f"{self.url}/api/tags", timeout=3)
+    self._available = r.status_code == 200
+    # If False → all agents fall back to deterministic path
+```
+
+**4. JSON extraction — defensive parsing**
+```python
+def _extract_json(text: str):
+    # Models wrap JSON in prose, code fences, trailing text
+    # Tries: code fence extraction → regex → progressive prefix trimming
+    # Returns: dict or None (never crashes)
+```
+
+**5. `num_predict` cap**
+```python
+"num_predict": int(os.getenv("OLLAMA_NUM_PREDICT", "160"))
+# Agents only need short JSON objects
+# Uncapped generation on CPU is biggest cost driver
+```
+
+---
+
+## Tool Registry — Read vs Action
+
+**File:** `backend/app/agentic/tools.py`
+
+### Read Tools (always execute immediately)
+| Tool | Purpose | Calls |
+|---|---|---|
+| `query_events` | Fetch events for user/IP | ES search on risk-fusion-events |
+| `get_user_baseline` | UEBA baseline for user | ueba_engine OR ES ueba-baselines |
+| `check_threat_intel` | AbuseIPDB for IP | threat_intel.check_ip() |
+| `search_prior_incidents` | Past incidents for user/IP | ES correlated-incidents |
+
+### Action Tools (gated by SafetyPolicy — never run directly in registry)
+| Tool | Tier | Confidence Floor |
+|---|---|---|
+| `send_alert` | autonomous (if enabled) | 0.50 |
+| `increase_logging` | autonomous (if enabled) | 0.50 |
+| `revoke_sessions` | autonomous (if enabled) | 0.75 |
+| `block_ip` | autonomous (if enabled) | 0.80 |
+| `disable_account` | approval | 0.85 |
+| `isolate_host` | approval | 0.88 |
+| `escalate_to_human` | inform | 0.00 |
+| `isolate_database` | inform ALWAYS | 1.01 (impossible) |
+| `block_subnet` | inform ALWAYS | 1.01 (impossible) |
+
+**`execute_action()` in registry:**
+```python
+def execute_action(self, name, target, incident_id, reason):
+    if not self.executor:
+        return {"success": True, "simulated": True, "message": f"[NO-EXECUTOR] would {name} {target}"}
+    result = self.executor.execute(action_type=name, target=target, ...)
+    # Delegates to ActionExecutor in response_agent.py
+    # All dry-run / undo / audit-trail guarantees preserved
+```
+
+---
+
+# SYSTEM 11 — SAFETY & RESPONSE (COMPLETE)
+
+## The Complete Safety Architecture
+
+```
+LLM proposes actions (ResponseAgent)
+    ↓
+CriticAgent reviews (deterministic guardrails + LLM second opinion)
+    ↓ critic_approved
+SafetyPolicy.classify(action, confidence) per proposal
+    ↓
+Tier.AUTONOMOUS → ActionExecutor.execute() (dry_run aware)
+Tier.APPROVAL   → legacy ResponseAgent.create_proposal() (15-min countdown)
+Tier.INFORM     → log only (escalate_to_human or production blast radius)
+Tier.BLOCKED    → silently skip
+```
+
+## 6 Safety Controls (from response_agent.py)
+
+1. **Dry-run mode** (`dry_run=True`) — ALL actions simulated, ES not written, APIs not called
+2. **Kill switch** (`kill_switch_on=False`) — disables Tier.AUTONOMOUS path
+3. **Autonomous disabled** (`autonomous_enabled=False`) — default, Tier 1 never fires
+4. **Conformal safety gate** (`force_tier2=True`) — routes to APPROVAL even for fidelity≥90
+5. **Blast radius limit** — impossible confidence_floor for production actions
+6. **Undo commands** — every executed action stores undo_command in audit log
+
+## Response Actions Classification
+
+| Action | Status | Real If |
+|---|---|---|
+| block_ip (ES write) | [REAL] | Always (ES is up) |
+| block_ip (Firewall API) | [REAL/SIMULATED] | FIREWALL_API_URL set |
+| disable_account (ES write) | [REAL] | Always |
+| disable_account (AD/LDAP) | [REAL/SIMULATED] | AD_SERVER set |
+| send_alert (Slack) | [REAL/SIMULATED] | SLACK_WEBHOOK_URL set |
+| send_alert (Email) | [REAL/SIMULATED] | SMTP_SERVER set |
+| increase_logging | [STUB] | No real logging system integration |
+| revoke_sessions | [STUB] | No session store integration |
+| isolate_host | [STUB] | No network segmentation API |
+| isolate_database | [INFORM ONLY] | Never executes |
+
+---
+
+# SYSTEM 12 — APPLICATION LAYER (FastAPI + React)
+
+## FastAPI Startup
+
+```python
+# main.py — module-level initialization
+app = FastAPI(title="RiskFusion AI", version="2.0.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"])  # SECURITY GAP
+
+es_client = ESClient()
+# ... all module initializations
+# ... 100+ endpoint definitions
+```
+
+## Key API Groups
+
+| Group | Endpoints | Purpose |
+|---|---|---|
+| Ingestion | POST /ingest | File upload → parse → ES |
+| Detection | POST /detect/run, GET /detect/stats, GET /detect/explain/{id} | ML pipeline |
+| UEBA | GET /ueba/baseline/{user}, POST /ueba/rebuild | Behavioral baselines |
+| Correlation | POST /correlate/run, GET /correlate/incidents | Kill-chain grouping |
+| Agentic | POST /agentic/investigate | Full 4-agent pipeline |
+| Response | GET /agent/proposals, POST /agent/proposals/{id}/approve | HITL proposals |
+| Playbook | POST /playbook/generate, POST /playbook/judge | LLM playbooks |
+| RAAD | GET /raad/status, POST /raad/match | Knowledge base |
+| Drift | GET /drift/status, POST /drift/simulate | ADWIN monitoring |
+| Feedback | GET /feedback/next-to-label | Active learning |
+| Hunt | POST /hunt/run-nl, GET /hunt/hunts | Threat hunting |
+| Red Team | POST /red-team/run-test | Attack simulation |
+| SOC Chat | POST /chat | Streaming LLM assistant |
+| Health | GET /health | Service status |
+| WS | /ws/events | Real-time stream (3s polling) |
+
+## React Frontend — 15 Pages
+
+| Route | Page | Key Data |
+|---|---|---|
+| `/` | Dashboard | Live stats, event timeline, agent status |
+| `/incidents` | Incidents | Filtered feed, NL query, sort/group |
+| `/incidents/:id` | IncidentDetail | SHAP explanation, agent proposals, fidelity breakdown |
+| `/correlated` | CorrelatedIncidents | Kill-chain view, detail panel |
+| `/chat` | SocChat | Streaming Ollama/Mistral + ES data |
+| `/graph` | AttackGraph | ReactFlow node-edge graph |
+| `/triage` | TriageQueue | 4 queues, SLA timers, analyst workload |
+| `/mitre` | MitreHeatmap | ATT&CK matrix, drill-down |
+| `/deception` | DeceptionManager | Honeypot management |
+| `/lateral` | LateralMovement | NetworkX force-directed graph |
+| `/hunting` | ThreatHunting | NL query + 8 built-in hunts + IOCs |
+| `/explain` | ExplainableAI | SHAP contribution bars + counterfactual |
+| `/playbooks/:id` | PlaybookViewer | 4-stage playbook + compliance checklist |
+| `/analytics` | Analytics | Detection stats, drill-down on verdicts |
+| `/baselines` | Baselines | UEBA profiles, peer group deviation |
+| `/settings` | Settings | ML config, LLM config, agent kill switch |
+
+---
+
+# SYSTEM 13 — TESTING & EVALUATION
+
+## Test Files
+
+| File | Type | Coverage |
+|---|---|---|
+| `tests/test_integration.py` | Integration | Ingestion → ES pipeline |
+| `tests/test_es_connection.py` | Integration | ES connectivity |
+| `tests/test_day5_query.py` | Integration | ES query patterns |
+| `agentic/evals.py` | Agent eval | 4-agent pipeline offline evaluation |
+| `agentic/eval_dataset.json` | Test data | Labeled incidents for eval |
+| `test_red_team.py` | Integration | Red team attack simulation |
+
+## Agentic Eval Harness
+
+**File:** `backend/app/agentic/evals.py`
+
+Runs the multi-agent pipeline against `eval_dataset.json` with `LLMClient(enabled=False)` — forces all agents to use their deterministic fallback paths. Tests that the deterministic pipeline produces correct outputs without any LLM.
+
+Key eval metrics:
+- `triage_priority` matches expected
+- `resolution` matches expected (auto_remediated / escalated / suppressed)
+- No unexpected autonomous actions on low-fidelity events
+- Critic blocks destructive actions below fidelity threshold
+
+## What Is NOT Tested
+
+- IForest/ECOD unit tests
+- UEBA scoring formula
+- Fidelity calculation
+- Conformal prediction coverage (no empirical test)
+- RAAD similarity scores (no regression test)
+- LLM path of any agent (tested manually only)
+- Agent tier routing with LLM enabled
+
+---
+
+# SYSTEM 14 — SCALING & SYSTEM DESIGN
+
+## Current Architecture Limits
+
+| Bottleneck | Current | Limit |
+|---|---|---|
+| ES | Single node, 0 replicas | ~10M events before degradation |
+| API | Single FastAPI process | ~100 req/s (LLM calls block) |
+| Kafka | 3 partitions | 3 consumers max |
+| IForest/ECOD | Re-fit per batch | ~10K events/call |
+| SecBERT | CPU sequential | ~50ms/event |
+| Agent pipeline | Synchronous | 1 incident at a time |
+
+## Scaling Tiers
+
+### 10x Traffic
+- Kafka: 10 partitions, 10 consumers
+- IForest: sample 10% of events for fitting
+- API: Celery workers for detection background tasks
+
+### 100x Traffic
+- ES: 5-node cluster, ILM (hot-warm-cold)
+- Redis: UEBA baseline cache (100x faster than ES per-event)
+- Worker pool: 30 stateless consumers
+
+### 1M events/sec
+- Replace IForest with online streaming anomaly detection
+- Kafka: 100+ partitions, multiple consumer groups
+- Model serving: Triton Inference Server for SecBERT GPU batching
+- API: Microservices (separate ingest/detect/correlate)
+
+---
+
+# SYSTEM 15 — SECURITY / FAILURE / LIMITATIONS
+
+## Critical Security Gaps
+
+| Gap | Impact | Fix |
+|---|---|---|
+| No Authentication | Any request can approve proposals, trigger autonomous actions | JWT + RBAC (Phase 4) |
+| CORS wide open | Cross-origin attacks | Restrict to known frontend origin |
+| No input validation | Kafka events with synthetic=true could mask real attacks | Schema validation + signature |
+| Prompt injection in SOC Chat | User can inject instructions into LLM | Input sanitization + system prompt isolation |
+
+## Failure Matrix
+
+| Component | Failure | Current Mitigation |
+|---|---|---|
+| Elasticsearch down | All data operations fail | Health check, 503 response |
+| Ollama down | Playbook fails | fallback_template() returns static template |
+| Ollama slow/timeout | SOC chat truncated | 120s timeout + ReadTimeout fallback |
+| SecBERT unavailable | MITRE mapping degrades | MitreTfidfMapper fallback |
+| AbuseIPDB unavailable | No threat enrichment | threat_score = 0 (silent) |
+| Kafka unavailable | No streaming | File upload path unaffected |
+| XGBoost not trained | Formula fidelity | Always available as fallback |
+| Conformal not calibrated | Heuristic intervals | Wider intervals, lower precision |
+| RAAD KNN fails | No signature boost | signature_boost = 0 |
+| LangGraph not installed | Orchestrator unavailable | Hand-rolled fallback auto-selected |
+| Agent LLM offline | All agents deterministic | Fallback policies run, trace records it |
+
+## Known Bugs
+
+1. **RFC1918 IP check incomplete** — `172.32.x.x` wrongly classified as external
+2. **UEBA fillna(12)** — missing timestamps become hour=12
+3. **Agent action log sort** — uses `_id` not `executed_at` (no date mapping)
+4. **UTF-16 encoding** — mitre_bert_mapper.py had null bytes from Windows editor
+
+---
+
+# SYSTEM 16 — COMPLETE INTERVIEW DEFENSE
+
+## HONESTY LEDGER (COMPLETE + CORRECTED)
+
+| Feature | Status | Claim | Do NOT Claim |
+|---|---|---|---|
+| IForest + ECOD detection | [REAL] | Ensemble anomaly detection | Specific FP% without red team data |
+| UEBA with EMA | [REAL] | Per-user baselines, confidence-weighted | Prevents all insider threats |
+| SecBERT MITRE | [REAL] | 86.7% in-distribution | Real-world generalization |
+| XGBoost fidelity | [REAL+EXPERIMENTAL] | Improves with analyst labels | Trained/evaluated on real data |
+| Conformal prediction | [REAL] | 90% mathematical guarantee | Empirically verified |
+| RAAD boost | [REAL] | Similarity-based, 12 patterns | Catches all known attacks |
+| Active learning QBC | [REAL+EXPERIMENTAL] | Ranks candidates by committee | 60-70% reduction (estimated) |
+| ADWIN drift | [REAL] | 5-event detection in simulation | Production-tested |
+| LangGraph | [REAL] | Full StateGraph in langgraph_orchestrator.py | Don't say "not present" |
+| 4 multi-agents | [REAL] | Triage, Investigation, Response, Critic | Don't minimize to single agent |
+| LLM planning | [REAL+FALLBACK] | LLM when available, deterministic fallback | LLM always runs |
+| Memory (episodic) | [REAL] | ES-backed prior incidents/actions recall | Not vector RAG |
+| Memory (semantic) | [REAL] | RAAD similarity retrieval | Not LangChain RAG |
+| AgentTrace | [REAL] | Full audit with llm_used per step | LLM called every step |
+| 4-stage playbook | [REAL+FALLBACK] | 4-stage pipeline, fallback if offline | Always produces LLM output |
+| LLM-as-Judge | [REAL+EXPERIMENTAL] | Adversarial judge | 40% improvement (not benchmarked) |
+| Red team agent | [REAL] | Generates, injects, validates | Exhaustive coverage |
+| Response agent | [REAL+SIMULATED] | Architecture correct, simulated by default | Production autonomous |
+| No auth | [GAP] | Known limitation, Phase 4 | Hide this from interviewer |
+| NetworkX lateral movement | [REAL] | Graph analysis, betweenness centrality | GNN |
+| 35 events/sec Kafka | [REAL] | Measured and verified | Scales to 1M/s |
+
+## Top 10 Interview Questions + Correct Answers
+
+**Q1: Is RiskFusion multi-agent?**
+YES. 4 agents in `backend/app/agentic/agents.py`: Triage, Investigation, Response, Critic. Full Plan→Act→Observe→Reflect loop. Two orchestrator backends (LangGraph + hand-rolled). Traces in `agent-traces` ES index.
+
+**Q2: Do you use LangGraph?**
+YES. `langgraph_orchestrator.py` implements a full `StateGraph`. Requirements.txt has `langgraph>=0.1.0`. Factory auto-selects it when installed, falls back to hand-rolled if not.
+
+**Q3: How does the agent decide what to do?**
+TriageAgent classifies priority (LLM or fidelity-based). InvestigationAgent plans up to 3 read tools via LLM then executes them (Plan→Act→Observe). ResponseAgent proposes actions with confidence score. CriticAgent reviews for safety objections. SafetyPolicy classifies tier → executes or creates proposal.
+
+**Q4: What is AgentState?**
+Shared blackboard dataclass passed between all agents. Triage writes priority → Investigation adds tool results → Response adds proposed_actions → Critic sets approved/objections → Safety executes. Full trace stored in AgentTrace with per-step `llm_used` flag.
+
+**Q5: What happens if Ollama is down?**
+LLMClient.available() returns False (cached). All 4 agents fall back to their deterministic policies. TriageAgent uses fidelity thresholds. InvestigationAgent runs fixed 3-tool sweep. ResponseAgent uses priority-based rule policy. CriticAgent runs deterministic guardrails only. Pipeline completes — `fallback_steps` counter in AgentTrace tracks this.
+
+**Q6: What does the SafetyPolicy do?**
+Classifies each proposed action into AUTONOMOUS/APPROVAL/INFORM/BLOCKED based on: blast_radius (single_ip/single_user/production/subnet), confidence vs confidence_floor, kill_switch_on, autonomous_enabled, dry_run. Production blast-radius actions have floor=1.01 (mathematically impossible) → always INFORM.
+
+**Q7: What is the fidelity score?**
+Weighted fusion: `anomaly×0.30 + mitre_weight×100×0.25 + ueba×0.25 + source_reliability×100×0.20`. XGBoost replaces formula when 100+ analyst labels accumulate. Conformal prediction adds 90% coverage interval. RAAD adds up to +25 points signature boost.
+
+**Q8: How do you defend "90% coverage guarantee"?**
+Mathematical theorem from Vovk 2005. Setting alpha=0.1 in MAPIE split conformal guarantees 90% coverage for exchangeable calibration/test data. Distribution-free — no model assumptions. Not empirically verified on our data — that would need a separate hold-out set.
+
+**Q9: What is ADWIN?**
+Adaptive Windowing drift detector. Pure Python, no external deps. Splits sliding window into halves, applies Hoeffding bound test: if |mean_left - mean_right| ≥ sqrt(log(4n/delta) / 2m), declares drift. Monitors fidelity_score, anomaly_score, high_fidelity_rate. Tested: detects drift in 5 events. Fires callbacks → conformal refit.
+
+**Q10: Why no authentication?**
+Known gap. Wide-open CORS (`allow_origins=["*"]`) and no JWT means any request on the network can approve proposals or trigger autonomous actions. Planned for Phase 4 with JWT + RBAC. This is the single biggest production blocker.
+
+## Attack Chain — Multi-Agent System
+
+**I:** "You said RiskFusion is a multi-agent system."
+**You:** "Yes — 4 agents in `agentic/agents.py`: Triage, Investigation, Response, Critic."
+**I:** "Does each agent actually use the LLM?"
+**You:** "Each agent has an LLM path AND a deterministic fallback. `llm_used` in every `ReasoningStep` proves which ran. InvestigationAgent's LLM plans which tools to call; fallback runs a fixed 3-tool sweep."
+**I:** "What prevents the LLM from proposing dangerous actions?"
+**You:** "Two things: CriticAgent runs deterministic guardrails first (blocks destructive actions at fidelity<70, blocks >3 simultaneous actions). Then SafetyPolicy classifies each proposal — production blast-radius actions have confidence_floor=1.01, mathematically impossible to reach."
+**I:** "So the safety is deterministic, not LLM-based?"
+**You:** "Correct. Intelligence and authority are deliberately separated. LLM decides WHAT to do. SafetyPolicy decides WHETHER it may run. A prompt-injected model can never exceed its blast-radius budget."
+**I:** "What's the difference between the LangGraph and hand-rolled orchestrators?"
+**You:** "Semantically identical — same agents, same flow, same safety policy. Hand-rolled has zero dependencies, always runs, used for CI/offline eval. LangGraph adds observability, LangSmith tracing, and scales better. `to_langgraph_spec()` documents the exact node/edge mapping."
+
+## 7-Day Study Plan (REVISED)
+
+**Day 1:** Systems 0-2 (Architecture, Ingestion, Storage) + Kafka flow diagram
+**Day 2:** Systems 3-4 (Feature Engineering + IForest/ECOD) — trace one event through
+**Day 3:** Systems 5-6 (UEBA + MITRE + Fidelity) — work through numerical example
+**Day 4:** System 7 (XGBoost + SHAP + Conformal + ADWIN) — understand math
+**Day 5:** System 8-9 (Correlation + Response Agent)
+**Day 6:** System 10 (Multi-agent: agents.py + orchestrator + schemas + safety + memory + tools + llm) — READ ALL FILES
+**Day 7:** Systems 11-16 (Safety, App Layer, Testing, Scaling, Failures, Interview Defense) + practice attack chains
+
+**Rebuild exercises for Day 6:**
+1. Implement a simple TriageAgent with LLM + deterministic fallback
+2. Implement a 2-step InvestigationAgent that calls `query_events` then `check_threat_intel`
+3. Implement SafetyPolicy.classify() from scratch
+4. Implement AgentState as a dataclass
+5. Write the orchestrator graph: triage → investigation → response → critic → safety
+
+---
+
+# FINAL MASTER MAP (UPDATED)
+
+```
+RAW SECURITY EVENT (log file / Kafka CloudTrail)
+    ↓
+SYSTEM 1 — INGESTION
+  File: parsers.py → JSONParser/CSVParser/SyslogParser
+  Class: NormalizedEvent (Pydantic)
+  Output: bulk_index() → risk-fusion-events ES
+    ↓
+SYSTEM 2 — STORAGE
+  Kafka: 3 partitions, key=username, group=riskfusion-detection
+  ES: 20 indices, primary = risk-fusion-events
+    ↓
+SYSTEM 3 — FEATURE ENGINEERING
+  File: detection.py → SimpleDetector.extract_features()
+  Output: 16-column pandas DataFrame
+    ↓
+SYSTEM 4 — ANOMALY DETECTION
+  File: detection.py → detect_anomalies()
+  Models: IForest + ECOD ensemble → anomaly_score (0-100)
+    ↓
+SYSTEM 5 — UEBA SCORING
+  File: ueba_engine.py → score_events_batch()
+  Algorithm: EMA baselines, confidence-weighted, von Mises circadian
+  Output: ueba_score (0-100)
+    ↓
+SYSTEM 6 — SECURITY INTELLIGENCE
+  File: mitre_bert_mapper.py → MitreBertMapper.map()
+  Algorithm: SecBERT cosine similarity → mitre_technique + mitre_weight
+  File: threat_intel.py → check_ip() → threat_score
+  File: raad_engine.py → enrich_event() → signature_boost (+0-25)
+  File: detection.py → calculate_fidelity() → fidelity_score + verdict
+    ↓
+SYSTEM 7 — ADVANCED ML
+  File: conformal_fidelity.py → score() → ci_low/ci_high/force_tier2
+  File: drift_detector.py → update_batch() → drift detection
+  File: feedback_engine.py → ActiveLearningEngine → next-to-label
+    ↓
+SYSTEM 8 — INCIDENT CORRELATION
+  File: correlation_engine.py → correlate() → correlated-incidents
+  File: causal_engine.py → analyze_incident() → root cause + causal path
+    ↓
+SYSTEM 9 — LEGACY RESPONSE AGENT
+  File: response_agent.py → assess_incident() → 3-tier HITL
+  Tier 1: execute (if autonomous_enabled)
+  Tier 2: create_proposal() → 15-min countdown
+  Tier 3: inform only
+    ↓
+SYSTEM 10 — MULTI-AGENT PIPELINE (NEW)
+  File: agentic/agents.py:
+    TriageAgent.run()       → priority + suppress noise
+    InvestigationAgent.run() → read tools + memory recall
+    ResponseAgent.run()     → propose actions (not execute)
+    CriticAgent.run()       → review + object + reflect
+  File: agentic/safety.py → SafetyPolicy.classify()
+    AUTONOMOUS → execute (dry_run aware)
+    APPROVAL   → create_proposal()
+    INFORM     → log only
+  File: agentic/orchestrator.py OR langgraph_orchestrator.py
+  AgentTrace → agent-traces ES index
+    ↓
+SYSTEM 11 — PLAYBOOKS
+  File: playbook_generator.py
+  4 stages: analyze → generate → validate → LLM-as-Judge
+  Fallback: _fallback_template()
+    ↓
+SYSTEM 12 — APPLICATION LAYER
+  File: main.py → FastAPI 100+ endpoints
+  Frontend: 15 React pages
+  WebSocket: 3s ES polling
+    ↓
+ANALYST (Dashboard / Incident Detail / Playbook Viewer / Triage Queue)
+```
