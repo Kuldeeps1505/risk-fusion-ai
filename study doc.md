@@ -1371,6 +1371,211 @@ def approve_proposal(self, proposal_id: str, approved_by: str) -> ActionResult:
 
 # SYSTEM 10 — AGENT INFRASTRUCTURE
 
+Honest answer — let me check the actual code first.
+
+There IS a `backend/app/agentic/` folder. Let me read it fully:
+
+**RiskFusion IS a multi-agent system, and LangGraph IS in the codebase.** I was wrong earlier. Here's the correct, complete explanation:
+
+---
+
+## RiskFusion Multi-Agent Architecture — The Truth
+
+### Two backends exist simultaneously
+
+```
+backend/app/agentic/
+├── orchestrator.py            ← Hand-rolled (always works, no deps)
+├── langgraph_orchestrator.py  ← LangGraph StateGraph (production path)
+├── orchestrator_factory.py    ← Auto-selects which backend to use
+├── agents.py                  ← 4 agents: Triage, Investigation, Response, Critic
+├── schemas.py                 ← AgentState, AgentTrace, ToolCall, ReasoningStep
+├── tools.py                   ← Tool registry (read + action tools)
+├── memory.py                  ← Episodic + semantic memory
+├── safety.py                  ← SafetyPolicy (Tier classification)
+├── llm.py                     ← LLM client wrapper (Ollama)
+└── router.py                  ← FastAPI endpoints
+```
+
+---
+
+## The 4 Agents
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    MULTI-AGENT PIPELINE                          │
+│                                                                  │
+│  Incident arrives                                                │
+│       ↓                                                          │
+│  ┌──────────────┐                                                │
+│  │ TRIAGE AGENT │  "Is this worth investigating?"                │
+│  │              │                                                │
+│  │ LLM: asks    │  Priority: CRITICAL/HIGH/MEDIUM/LOW/NOISE     │
+│  │ Mistral to   │  pursue: true/false                           │
+│  │ classify     │                                                │
+│  │              │  Fallback: fidelity score thresholds           │
+│  └──────┬───────┘                                                │
+│         │ if pursue=false → SUPPRESS (pipeline ends)            │
+│         ↓ if pursue=true                                         │
+│  ┌──────────────────────┐                                        │
+│  │ INVESTIGATION AGENT  │  "Gather context using read tools"     │
+│  │                      │                                        │
+│  │ LLM: plans which     │  Tools used:                          │
+│  │ tools to call        │  • query_events(user=eve.attacker)    │
+│  │                      │  • get_user_baseline(username)        │
+│  │ Plan→Act→Observe     │  • check_threat_intel(ip)             │
+│  │ loop (max 4 steps)   │                                        │
+│  │                      │  Memory:                               │
+│  │ Fallback: fixed      │  • recall_episodic() → past incidents │
+│  │ sweep of 3 tools     │  • recall_semantic() → RAAD matches   │
+│  └──────┬───────────────┘  • repeat_offender_score              │
+│         ↓                                                        │
+│  ┌──────────────────┐                                            │
+│  │ RESPONSE AGENT   │  "Choose remediation actions"              │
+│  │                  │                                            │
+│  │ LLM: proposes    │  Action tools available:                   │
+│  │ 1-3 actions      │  • block_ip                               │
+│  │                  │  • disable_account                        │
+│  │ Confidence from  │  • revoke_sessions                        │
+│  │ fidelity score + │  • increase_logging                       │
+│  │ repeat offender  │  • isolate_host                           │
+│  │ - force_tier2    │  • escalate_to_human                      │
+│  │                  │                                            │
+│  │ Fallback:        │  NOTE: Actions NOT executed here           │
+│  │ rule-based       │  → passed to Critic first                 │
+│  │ priority policy  │                                            │
+│  └──────┬───────────┘                                            │
+│         ↓                                                        │
+│  ┌──────────────┐                                                │
+│  │ CRITIC AGENT │  "Review the plan before execution"            │
+│  │              │                                                │
+│  │ LLM: reviews │  Deterministic checks ALWAYS run:             │
+│  │ proposed     │  • fidelity < 70 + destructive action → object│
+│  │ actions      │  • force_tier2 + non-escalation → object      │
+│  │              │  • > 3 simultaneous actions → object          │
+│  │ Fallback:    │                                                │
+│  │ deterministic│  If objections: ResponseAgent re-plans        │
+│  │ guardrails   │  (max 3 iterations)                           │
+│  └──────┬───────┘                                                │
+│         │ critic_approved=True OR out of iterations              │
+│         ↓                                                        │
+│  ┌─────────────────┐                                             │
+│  │ SAFETY POLICY   │  "Classify tier + execute or propose"       │
+│  │                 │                                              │
+│  │ Tier.AUTONOMOUS │ → execute immediately (dry_run aware)       │
+│  │ Tier.APPROVAL   │ → create_proposal() (15-min countdown)     │
+│  │ Tier.INFORM     │ → log only, never execute                  │
+│  │ Tier.BLOCKED    │ → silently skip                            │
+│  └─────────────────┘                                             │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## LangGraph Implementation
+
+```python
+# langgraph_orchestrator.py
+from langgraph.graph import StateGraph, END
+
+class LangGraphAgenticOrchestrator(AgenticOrchestrator):
+    def _build_graph(self) -> None:
+        graph = StateGraph(AgentState)
+
+        # NODES = agents
+        graph.add_node("triage",       self._node_triage)
+        graph.add_node("investigation",self._node_investigation)
+        graph.add_node("response",     self._node_response)
+        graph.add_node("critic",       self._node_critic)
+        graph.add_node("safety",       self._node_safety)
+
+        # ENTRY POINT
+        graph.set_entry_point("triage")
+
+        # CONDITIONAL EDGES
+        graph.add_conditional_edges(
+            "triage",
+            self._route_triage,       # worth_pursuing? → investigation : END
+        )
+        graph.add_edge("investigation", "response")
+        graph.add_edge("response",      "critic")
+        graph.add_conditional_edges(
+            "critic",
+            self._route_critic,       # approved? → safety : response (retry)
+        )
+        graph.add_edge("safety", END)
+
+        self._compiled = graph.compile()
+```
+
+## Auto-Selection (Factory Pattern)
+
+```python
+# orchestrator_factory.py
+def create_orchestrator(backend='auto', ...):
+    if backend == 'auto':
+        try:
+            from .langgraph_orchestrator import LangGraphAgenticOrchestrator
+            return LangGraphAgenticOrchestrator(...)  # uses LangGraph if installed
+        except ImportError:
+            pass
+    return AgenticOrchestrator(...)  # always works, no deps
+```
+
+**So:** If LangGraph is installed → uses LangGraph StateGraph. If not → hand-rolled fallback. **Semantically identical behavior** either way. The hand-rolled version documents exactly how it maps to LangGraph via `to_langgraph_spec()`.
+
+---
+
+## AgentState — The Shared Blackboard
+
+```python
+@dataclass
+class AgentState:
+    incident_id: str
+    incident: Dict           # raw incident from ES
+
+    # After TriageAgent runs:
+    triage_priority: str     # CRITICAL/HIGH/MEDIUM/LOW/NOISE
+    triage_worth_pursuing: bool
+    triage_rationale: str
+
+    # After InvestigationAgent runs:
+    context: Dict            # tool results (query_events, threat_intel, etc.)
+    episodic_recall: List    # past incidents for this user/IP
+    semantic_recall: List    # RAAD pattern matches
+
+    # After ResponseAgent runs:
+    proposed_actions: List   # not yet executed
+
+    # After CriticAgent runs:
+    critic_approved: bool
+    critic_objections: List
+
+    # After SafetyPolicy:
+    resolution: str          # suppressed/auto_remediated/awaiting_approval/escalated
+    escalated_to_human: bool
+```
+
+Every agent reads the state, mutates it, and passes it to the next. This is the "blackboard" pattern — one shared state flows through all agents.
+
+---
+
+## Key Points for Your Teacher
+
+1. **YES — it is a multi-agent system** with 4 specialized agents (Triage, Investigation, Response, Critic)
+
+2. **YES — LangGraph is in requirements.txt** and implemented in `langgraph_orchestrator.py`
+
+3. **Smart design** — hand-rolled fallback ensures the system works even without LangGraph installed. Both backends are semantically identical.
+
+4. **Each agent has LLM + deterministic fallback** — `llm_used: bool` in every trace step proves which path ran. Works fully offline.
+
+5. **The Plan→Act→Observe loop** is real — `InvestigationAgent` calls up to 4 tools in sequence, observing results before deciding the next tool.
+
+6. **The Critic creates a Reflect step** — if the critic objects, ResponseAgent re-plans. This is the PLAN→ACT→OBSERVE→REFLECT→REPLAN loop.
+
+7. **Full audit trail** — `AgentTrace` records every reasoning step, LLM call count, token estimate, tool call count, and latency. Stored in `agent-traces` ES index.
+
 ## LangGraph Status
 
 **LangGraph:** [NOT PRESENT] — not in requirements.txt, not imported anywhere in codebase.
